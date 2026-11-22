@@ -1,6 +1,6 @@
 # 🧙 Lern-Survivor
 
-Ein kleines Survivor-Spiel für den Informatikunterricht: Gegnerwellen überleben, Kristalle sammeln – und **bei jedem Level-up eine Frage beantworten**. Richtige und schnelle Antworten sowie Streaks bringen 🍀 Glück auf seltene Karten. Falsch beantwortete Fragen kommen später wieder – auch in der nächsten Runde. Eine Runde hat **3 Welten** (🌳 Wiese, 🏜️ Wüste, ❄️ Eisland, je etwa 3 Minuten) mit je einem Endboss: **📝 Leistungskontrolle**, **🧑‍🏫 Der Tutor** und zum Schluss **🎓 Das Abitur** – wer es besteht, hat die Runde gewonnen.
+Ein kleines Survivor-Spiel für den Informatikunterricht: Gegnerwellen überleben, Kristalle sammeln, aufsteigen – und an **📦 Kisten** und **🏛️ Lernstationen Fragen beantworten**. Richtige und schnelle Antworten sowie Streaks bringen 🍀 Glück auf seltene Karten. Falsch beantwortete Fragen kommen später wieder – auch in der nächsten Runde. Eine Runde hat **3 Welten** (🌳 Wiese, 🏜️ Wüste, ❄️ Eisland, je etwa 3 Minuten) mit je einem Endboss: **📝 Leistungskontrolle**, **🧑‍🏫 Der Tutor** und zum Schluss **🎓 Das Abitur** – wer es besteht, hat die Runde gewonnen.
 
 **📓 Hefter:** Mit richtigen Antworten schaltet man Hefterseiten frei (Merke + Beispiel, je Lernbereich 14–18 Seiten, Ordner `heft/`). Klassen werden über Lernziele freigeschaltet.
 
@@ -20,7 +20,7 @@ Je Lernbereich eine Datei `kurs/<id>.js`, die Liste der Bereiche steht in [`kurs
 {d: 1, q: 'Was ergibt `7 % 3`?', a: ['1', '2', '2.33', '0'], e: '`%` liefert den Rest.', src: 'OPAL LB2 2.1.3'}
 ```
 
-- `d` Schwierigkeit 1–3 (das Spiel passt sie an die Trefferquote an)
+- `d` Schwierigkeit 1–3: Welt 1 fragt nur Stufe 1 (Grundlagen), danach kommen schwerere dazu – Stufe 1 bleibt am häufigsten
 - `a` vier Antworten – **die erste ist die richtige**, das Spiel mischt sie
 - `e` kurze Erklärung, die nach der Antwort erscheint; `src` Quelle (OPAL-Seite oder Lehrplan)
 - **Bilder:** `plot: {x: [0, 10], y: [0, 100], curves: [{f: function(n) { return n * n; }, label: 'A'}]}` zeichnet ein Diagramm aus Funktionen (auch `points`, `xl`, `yl`), `svg: '<svg …>'` ein selbst gezeichnetes SVG, `img: 'img/x.svg'` eine Datei; dazu `alt` als Beschreibung. Auch Antworten dürfen Bilder sein: `{plot: {…, mini: true}, alt: 'Parabel'}` statt Text (die erste Antwort bleibt die richtige).
@@ -35,3 +35,7 @@ Reine statische Seite (HTML/JS), kein Build-Schritt, keine Daten verlassen den B
 3D-Darstellung mit [three.js](https://threejs.org) (MIT-Lizenz, liegt in `vendor/`).
 
 Lokal starten: `python -m http.server` im Ordner, dann `http://localhost:8000`.
+
+## Über das Spiel
+
+Entstanden für meine Schülerinnen und Schüler am Gymnasium Dresden-Pieschen. Über Feedback und Hinweise freue ich mich sehr. – René Richter, richter (at) gdpie.lernsax.de

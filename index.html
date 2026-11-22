@@ -159,6 +159,7 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
     <button class="btn" id="helpBtn" style="background:#334155;color:var(--ink);font-size:16px">📖 So geht's</button>
     <button class="btn" id="keysBtn" style="background:#334155;color:var(--ink);font-size:16px">⌨️ Tasten</button>
     <button class="btn" id="heftBtn" style="background:#334155;color:var(--ink);font-size:16px">📓 Mein Hefter <span id="heftInfo" style="font-weight:600;color:var(--mut)"></span></button>
+    <p class="hint" style="text-align:center;font-size:12px;opacity:.75;margin-top:14px" id="about">Entstanden für meine Schülerinnen und Schüler am Gymnasium Dresden-Pieschen. Über Feedback und Hinweise freue ich mich sehr. – René Richter, <a href="#" data-m="richter|gdpie.lernsax.de">✉️ E-Mail</a></p>
     <p class="hint" style="text-align:center" id="keysHint">WASD / Pfeiltasten oder auf dem Bildschirm ziehen · Leertaste oder 💨 = ausweichen · Angriffe gehen automatisch</p>
   </div>
   <div class="box sbox">
@@ -625,6 +626,7 @@ const spawnRate = () => Math.min(40, (0.7 + G.t/DIFF.spawn + (G.t/DIFF.spawn2)**
 
 // ================= Update =================
 const keys = {}; let joy = null;
+document.addEventListener('click', e=>{ const a=e.target.closest('[data-m]'); if(!a) return; e.preventDefault(); const [u,d]=a.dataset.m.split('|'); location.href='mailto:'+u+'@'+d+'?subject='+encodeURIComponent('Lern-Survivor'); });
 // Tastenbelegung (selbst einstellbar, im Browser gespeichert); Antworten 1–4 und Karten 1–3 bleiben fest
 const KB_DEF = {up:['w','arrowup'], down:['s','arrowdown'], left:['a','arrowleft'], right:['d','arrowright'], dash:[' ','shift'], pause:['escape','p']};
 const KB_NAME = {up:'⬆️ Hoch', down:'⬇️ Runter', left:'⬅️ Links', right:'➡️ Rechts', dash:'💨 Ausweichen', pause:'⏸ Pause'};
@@ -1179,7 +1181,8 @@ function helpHtml(){
   <h3>🏛️ Lernstationen</h3><p>${new Set(STATIONS).size===1?STATIONS[0]:STATIONS.join(', ')} pro Welt (blau auf der Karte). Eine Frage der höchsten Stufe dieser Welt (Welt 1 leicht, Welt 2 mittel, Welt 3 schwer): richtig = 3 Karten, alle mindestens episch. Falsch = nichts. Jede Station gibt es nur einmal.</p>
   <h3>👑 Elite-Gegner und Fundstücke</h3><p>Etwa jede Minute kommt ein großer, goldener Gegner. Besiegt lässt er eine <b>Gratis-Kiste</b> und ein Fundstück fallen: 🧲 Magnet (alle Kristalle), 💣 Bombe (alle Gegner um dich), 🧪 Trank (halbes Leben).</p>
   <h3>🔓 Freischalten</h3><ul>${U}</ul>
-  <h3>📓 Hefter</h3><p>Richtige Antworten schalten Seiten in deinem Hefter frei – zum Nachlesen und Lernen.</p>`;
+  <h3>📓 Hefter</h3><p>Richtige Antworten schalten Seiten in deinem Hefter frei – zum Nachlesen und Lernen.</p>
+  <h3>💬 Über das Spiel</h3><p>Entstanden für meine Schülerinnen und Schüler am Gymnasium Dresden-Pieschen. Über Feedback und Hinweise freue ich mich sehr. – René Richter, <a href="#" data-m="richter|gdpie.lernsax.de">✉️ E-Mail</a></p>`;
 }
 function openHelp(from){ helpFrom=from; $('helpBody').innerHTML=helpHtml(); show('ovHelp'); }
 $('helpBtn').onclick=()=>openHelp('ovStart'); $('pauseHelp').onclick=()=>openHelp('ovPause'); $('helpClose').onclick=()=>show(helpFrom);
