@@ -164,7 +164,7 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
   </div>
   <div class="box sbox">
     <h2 style="margin-top:0">🏆 Bestenliste (dieses Gerät)</h2><div id="board"></div>
-    <p class="hint">Punkte: 100 je richtige Antwort + 1 je Sekunde + 20 je Stufe des besten Streaks + 300 je geschaffte Welt + 1000 für den Sieg über den letzten Endboss (<span id="hintEnd">🎓</span>). Zusatzfragen beim Neu-Würfeln zählen nicht.</p>
+    <p class="hint">Punkte: 100 je richtige Antwort + 1 je Sekunde + 20 je Stufe des besten Streaks + 300 je geschaffte Welt + 1000 für den Sieg über den letzten Endboss (<span id="hintEnd">🎓</span>) + 5 je Sekunde in der ♾️ Nachspielzeit danach. Zusatzfragen beim Neu-Würfeln zählen nicht.</p>
   </div>
 </div></div>
 
@@ -199,6 +199,14 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
   <button class="btn" id="pauseHeft" style="background:#334155;color:var(--ink);font-size:15px">📓 Hefter ansehen</button>
   <div style="display:flex;gap:8px"><button class="btn" id="sndSfx" style="background:#334155;color:var(--ink);font-size:15px"></button><button class="btn" id="sndMus" style="background:#334155;color:var(--ink);font-size:15px"></button></div>
   <button class="btn" id="quitBtn" style="background:#3a1414;color:var(--ink);font-size:15px">⏹ Runde beenden</button>
+</div></div>
+
+<!-- Nach dem letzten Endboss: Runde beenden oder Nachspielzeit (endlos, wird schnell schwerer) -->
+<div class="ov" id="ovEndless"><div class="box">
+  <h1 id="endlessTitle">🎓 Geschafft!</h1>
+  <p>Du hast die Runde gewonnen – der Sieg ist dir sicher. Traust du dich weiter? In der <b>♾️ Nachspielzeit</b> wird es jede Minute deutlich schwerer, und die Endbosse kommen stärker zurück. Jede überlebte Sekunde bringt <b>5 Punkte</b>, Kisten und Lernstationen gibt es weiter.</p>
+  <button class="btn" id="endlessGo">♾️ Nachspielzeit</button>
+  <button class="btn" id="endlessStop" style="background:#334155;color:var(--ink);font-size:15px">🏆 Runde beenden</button>
 </div></div>
 
 <!-- Ende -->
@@ -351,12 +359,13 @@ const FOES = {
   bug:    {r:11, hp:14, sp:62,  dmg:12, xp:1, col:'#a78bfa', name:'Fledermaus'},
   glitch: {r:9,  hp:9,  sp:118, dmg:10, xp:1, col:'#e879f9', name:'Flackergeist'},
   lock:   {r:18, hp:70, sp:42,  dmg:22, xp:4, col:'#94a3b8', name:'Brummbrocken'},
-  boss:   {r:44, hp:1500, sp:95, dmg:45, xp:40, col:'#ef4444', name:'Die Leistungskontrolle', boss:true},
-  abi:    {r:62, hp:14000, sp:105, dmg:60, xp:0, col:'#a78bfa', name:'Das Abitur', boss:true},   // Endboss: alle Muster, dazu Kugelspirale und Forks
+  // Bosse: cap = Schaden pro Sekunde, ab dem der Boss-Panzer die Hälfte schluckt (siehe hurt)
+  boss:   {r:44, hp:5000, cap:300, sp:95, dmg:45, xp:40, col:'#ef4444', name:'Die Leistungskontrolle', boss:true},
+  abi:    {r:62, hp:120000, cap:3000, sp:105, dmg:60, xp:0, col:'#a78bfa', name:'Das Abitur', boss:true},   // Endboss: alle Muster, dazu Kugelspirale und Forks
   spam:   {r:13, hp:26, sp:60,  dmg:12, xp:2, col:'#facc15', name:'Spuckpilz'},        // hält Abstand, schießt
   fork:   {r:12, hp:22, sp:72,  dmg:12, xp:2, col:'#4ade80', name:'Schleimi'},        // teilt sich beim Besiegen
   over:   {r:15, hp:40, sp:52,  dmg:20, xp:3, col:'#fb923c', name:'Rolligel'},    // stürmt plötzlich los
-  tutor:  {r:54, hp:4000, sp:100, dmg:50, xp:60, col:'#f59e0b', name:'Der Tutor', boss:true},
+  tutor:  {r:54, hp:25000, cap:1000, sp:100, dmg:50, xp:60, col:'#f59e0b', name:'Der Tutor', boss:true},
 };
 
 // ================= Zustand =================
@@ -379,7 +388,7 @@ let G = null, mode = 'menu';
 function newGame(){
   const p = {x:0,y:0,r:14,hp:120,maxHp:120,regen:.5,speed:170,magnet:95,dmg:1,rate:1,count:0,size:1,crit:.05,luck:0,armor:0,
     w:{}, books:{}, items:{}, goldMul:1, xpMul:1, revive:0, lifesteal:0, thorns:0, castN:0, face:1, dx:1, dy:0, hurtT:0};
-  G = {p, t:0, en:[], shots:[], slashes:[], meteors:[], pools:[], gold:0, chests:[], stations:[], loot:[], eliteT:35, opened:0, chestMode:false, stationMode:false, goldMsgT:0, fx:[], gems:[], bolts:[], level:1, xp:0, need:xpNeed(1), pending:0, kills:0,
+  G = {p, t:0, st:0, en:[], shots:[], slashes:[], meteors:[], pools:[], gold:0, chests:[], stations:[], loot:[], eliteT:35, opened:0, chestMode:false, stationMode:false, goldMsgT:0, fx:[], gems:[], bolts:[], level:1, xp:0, need:xpNeed(1), pending:0, kills:0,
        spawnAcc:0, world:0, wt:0, bossOn:false, nextWorldT:0, streak:0, best:0, diff:1, recent:[], asked:new Set(), review:[], hist:[], wrongs:[], lastLuck:0, rrOk:0, lastOk:false, lastReroll:false, rerollQ:false, nums:[], dmgBy:{}, hurtGlow:0, luT:0, lastHit:'', eshots:[], won:false, winT:0, banish:2, banned:new Set()};
   const C=choice.cls; G.cls=C; p.maxHp=p.hp=C.hp; p.speed*=C.spd; R3.setLook(C.robe, C.hat); R3.setHero(C.id);
   addWeapon(C.weapon); R3.setWorld(0); setupWorld(); SND.music(0);
@@ -396,7 +405,8 @@ function wDmg(base){ const p=G.p; return base*p.dmg; }
 // Klassen-Bonus, wächst mit dem Level
 const lvlBonus = k => (G.cls.scale[k]||0) * G.level;
 // Rückstoß weg von "from"; schwere Gegner bewegen sich weniger
-function knock(e, from, k){ const dx=e.x-from.x, dy=e.y-from.y, d=Math.hypot(dx,dy)||1, f=FOES[e.type].boss?.12:e.type==='lock'?.5:1; e.x+=dx/d*k*f; e.y+=dy/d*k*f; }
+// Nachspielzeit: Rückstoß wirkt immer schwächer – sonst bildet viel Rückstoß (Flutwelle, Schwert) eine Mauer, durch die nie ein Gegner kommt
+function knock(e, from, k){ const dx=e.x-from.x, dy=e.y-from.y, d=Math.hypot(dx,dy)||1, f=(FOES[e.type].boss?.12:e.type==='lock'?.5:1)/(G&&G.endless?1+G.et/40:1); e.x+=dx/d*k*f; e.y+=dy/d*k*f; }
 function critRoll(){ const p=G.p; p.castN++; return ((G.cls.id==='zauberer' && p.castN%4===0) || Math.random()<p.crit+lvlBonus('crit')) ? 2 : 1; }
 // Zielen: Boss in Reichweite geht vor, sonst der nächste Gegner
 function nearest(x,y,max){ let b=null, bd=max*max, boss=null; for(const e of G.en){ const d=(e.x-x)**2+(e.y-y)**2; if(d<bd){bd=d;b=e;} if(d<max*max*.64 && FOES[e.type].boss) boss=e; } return boss||b; }
@@ -507,8 +517,10 @@ function wTick(id, w, dt, p, rate, area){
 }
 // curSrc = welche Waffe gerade Schaden macht (für die Bilanz am Ende)
 let curSrc='';
-function hurt(e,d,crit){
-  if(e.dead) return; const real=Math.min(d, Math.max(0,e.hp)); e.hp-=d; e.flash=.08; SND.play('hit');
+// Boss-Panzer: je mehr Schaden pro Sekunde ein Boss gerade abbekommt (e.dps, über ~2 s gemittelt), desto weniger kommt an.
+// So schmilzt starke Ausrüstung ihn nicht in Sekunden, und mit schwächerer dauert es trotzdem nicht ewig. pure = am Panzer vorbei (Bombe)
+function hurt(e,d,crit,pure){
+  if(e.dead) return; const cap=FOES[e.type].cap; if(cap && !pure){ e.dps=(e.dps||0)+d/2; d*=cap/(cap+e.dps); } const real=Math.min(d, Math.max(0,e.hp)); e.hp-=d; e.flash=.08; SND.play('hit');
   if(curSrc) G.dmgBy[curSrc]=(G.dmgBy[curSrc]||0)+real;
   // Schadenszahl: kleine Treffer kurz hintereinander werden zusammengezählt
   if(e.num && e.num.t>.55 && !e.num.crit) { e.num.v+=d; e.num.t=.8; }
@@ -541,21 +553,21 @@ function updLoot(dt){
   for(const l of G.loot){ l.t-=dt; const d2=(l.x-p.x)**2+(l.y-p.y)**2; if(d2<450*450) tip('loot'); if(d2 > 30*30) continue; l.t=0; toast(`${LOOT[l.kind].icon} ${LOOT[l.kind].txt}`);
     if(l.kind==='magnet'){ G.gems.forEach(g=>g.pull=true); SND.play('magnet'); }
     if(l.kind==='trank'){ p.hp=Math.min(p.maxHp, p.hp+p.maxHp*.5); SND.play('heal'); }
-    if(l.kind==='bombe'){ curSrc='bombe'; for(const e of G.en) if((e.x-p.x)**2+(e.y-p.y)**2 < 650*650) hurt(e, FOES[e.type].boss||e.elite ? e.max*.1 : 99999); curSrc='';
+    if(l.kind==='bombe'){ curSrc='bombe'; for(const e of G.en) if((e.x-p.x)**2+(e.y-p.y)**2 < 650*650) if(FOES[e.type].boss) hurt(e, e.max*.05, false, true); else hurt(e, e.elite ? e.max*.1 : 99999); curSrc='';
       G.fx.push({x:p.x,y:p.y,r:650,life:.6,max:.6,col:'#fde047'}); SND.play('bomb'); } }
   G.loot=G.loot.filter(l=>l.t>0);
 }
 function spawn(type){
   const p=G.p, a=Math.random()*Math.PI*2, d=Math.hypot(W,H)/2+60;
   // mit der Zeit mehr schnelle Glitches – irgendwann holen sie jeden ein
-  if(!type){ const r=Math.random(), gl=.23+Math.min(.45,G.t/900);
+  if(!type){ const r=Math.random(), gl=.23+Math.min(.45,G.st/900);
     // neue Gegnerarten kommen erst in späteren Welten: Spam + Fork (Wüste), Overflow (Eisland)
     if(G.world>=2 && r<.06) type='over'; else if(G.world>=1 && r<.13) type='fork'; else if(G.world>=1 && r<.19) type='spam';
-    else { const q=Math.random(); type = (G.t>100&&q<.12)?'lock':(G.t>40&&q<.12+gl)?'glitch':'bug'; } }
+    else { const q=Math.random(); type = (G.st>100&&q<.12)?'lock':(G.st>40&&q<.12+gl)?'glitch':'bug'; } }
   // Schwierigkeit wächst mit der Zeit immer schneller (eine Runde soll nach einigen Minuten enden)
-  const f=FOES[type], hm=1+G.t/DIFF.hp+(G.t/DIFF.hp2)**DIFF.pw, sm=Math.min(3.5,1+G.t/DIFF.sp);
-  const L=late(), W3=G.world>=2?1:0, big=f.boss, hp=big ? f.hp : f.hp*hm*(1+.45*L+.3*W3);   // Welt 3: zusätzlich mehr Leben   // Bosse: feste Lebenspunkte
-  const e={type, x:p.x+Math.cos(a)*d, y:p.y+Math.sin(a)*d, r:f.r, hp, max:hp, sp:f.sp*(big?1:sm), dmg:f.dmg*(1+G.t/DIFF.dmg+(G.t/DIFF.dmg2)**2)*(big?1:1+.3*L+.2*W3), xp:f.xp, col:f.col, flash:0, slow:0, ai:2.5, cd:1+Math.random()*2};
+  const f=FOES[type], hm=1+G.st/DIFF.hp+(G.st/DIFF.hp2)**DIFF.pw, sm=Math.min(3.5,1+G.st/DIFF.sp);
+  const L=late(), W3=G.world>=2?1:0, big=f.boss, hp=big ? f.hp : f.hp*hm*(1+.45*L+.3*W3)*endlessMul('hp');   // Welt 3: zusätzlich mehr Leben   // Bosse: feste Lebenspunkte
+  const e={type, x:p.x+Math.cos(a)*d, y:p.y+Math.sin(a)*d, r:f.r, hp, max:hp, sp:f.sp*(big?1:sm*(G.endless?Math.min(1.6,1+G.et/300):1)), dmg:f.dmg*(1+G.st/DIFF.dmg+(G.st/DIFF.dmg2)**2)*(big?1:(1+.3*L+.2*W3)*endlessMul('dmg')), xp:f.xp, col:f.col, flash:0, slow:0, ai:2.5, cd:1+Math.random()*2};
   inArena(e, e.r); G.en.push(e); return e;
 }
 // Gegnerische Geschosse (Spam, Bosse)
@@ -592,6 +604,7 @@ function foeAI(e, dt, dx, dy, d){
 }
 // Boss besiegt: Gratis-Kiste und nächste Welt; das Abitur beendet die Runde mit einem Sieg
 function bossDown(e){
+  if(G.endless){ G.chests.push({x:e.x, y:e.y, free:true}); toast(`${BI[e.type]} ${FOES[e.type].name} noch einmal besiegt – Gratis-Kiste!`); return; }
   if(e.type==='abi'){ prog.bestWorld=3; saveProg(); checkUnlocks(); G.won=true; G.winT=1.5; toast(`${BI.abi} ${BT.sieg}!`); return; }
   prog.bestWorld=Math.max(prog.bestWorld||0, G.world+1); saveProg(); checkUnlocks();
   G.chests.push({x:e.x, y:e.y, free:true}); G.nextWorldT=3; toast(`🏁 ${WORLDS[G.world].name} geschafft! Gratis-Kiste – gleich geht es weiter.`);
@@ -617,12 +630,30 @@ function nextWorld(){
   p.hp=Math.min(p.maxHp, p.hp+p.maxHp*.5); p.inv=2; G.banish++;
   R3.setWorld(G.world); setupWorld(); SND.music(G.world); const w=WORLDS[G.world]; toast(`${w.icon} Welt ${G.world+1}: ${w.name} – ${CHESTS[G.world]} Kisten, ${STATIONS[G.world]} Lernstationen`);
 }
+// ♾️ Nachspielzeit nach dem letzten Endboss: läuft weiter, bis man fällt. Der Sieg zählt schon.
+// Gegner werden jede Minute deutlich stärker (endlessMul), jede Minute kommt ein früherer Endboss stärker zurück,
+// alle 30 s neue Kisten und eine Lernstation – Fragen gibt es also weiter.
+const ENDLESS = {boss:60, loot:30, hp:45, hp2:75, dmg:80, spawn:60};
+const endlessMul = k => !G||!G.endless ? 1 : 1 + G.et/ENDLESS[k] + (k==='hp' ? (G.et/ENDLESS.hp2)**2 : 0);
+function startEndless(){
+  if(!G) return; G.endless=true; G.et=0; G.endBossT=40; G.endN=0; G.endLootT=0; G.bossOn=false;
+  SND.music(G.world); toast('♾️ Nachspielzeit! Halte so lange durch wie möglich.'); resume();
+}
+function endlessTick(dt){
+  G.et+=dt; G.endBossT-=dt; G.endLootT-=dt;
+  if(G.endLootT<=0){ G.endLootT=ENDLESS.loot; const all=[...G.chests, ...G.stations];
+    for(let i=0;i<2;i++){ const c=freeSpot(300, all, 300); G.chests.push(c); all.push(c); }
+    const s=freeSpot(400, all, 350); G.stations.push(s); }
+  if(G.endBossT<=0 && !G.en.some(e=>FOES[e.type].boss)){ G.endBossT=ENDLESS.boss; G.endN++;
+    const type=BOSS_IDS[(G.endN-1)%3], e=spawn(type), k=1+.5*G.endN; e.hp=e.max=e.max*k; e.dmg*=1+.2*G.endN; e.sp*=1+.04*G.endN;
+    SND.play('boss'); toast(`♾️ ${BI[type]} ${FOES[type].name} ist zurück – stärker als vorher!`); }
+}
 // Anfang sanft (linearer Teil), danach steigt es schnell (Potenz-Teil)
 // Welt 1 + Anfang Welt 2: ruhig lernen; danach steigt es steil (Potenz pw), Ende Welt 2 ist richtig schwer
 // Spätphase: 0 bis zum ersten Viertel von Welt 2, dann bis 0,6 am Boss von Welt 2, in Welt 3 auf 1 – weniger Level-ups, mehr Kisten, stärkere Gegner
 const late = () => !G ? 0 : G.world>=2 ? .6+.4*Math.min(1,G.wt/60) : G.world===1 ? .6*Math.max(0,Math.min(1,(G.wt-20)/50)) : 0;
 const DIFF = {hp:70, hp2:88, pw:3, sp:150, dmg:240, dmg2:120, spawn:36, spawn2:72};
-const spawnRate = () => Math.min(40, (0.7 + G.t/DIFF.spawn + (G.t/DIFF.spawn2)**2)*(1+.25*late()));
+const spawnRate = () => Math.min(G.endless?70:40, (0.7 + G.st/DIFF.spawn + (G.st/DIFF.spawn2)**2)*(1+.25*late())*endlessMul('spawn'));
 
 // ================= Update =================
 const keys = {}; let joy = null;
@@ -678,7 +709,7 @@ function update(dt){
   // Level-up-Moment: kurz Zeitlupe und „LEVEL UP!“, dann erst die Frage
   if(G.quizCD>0) G.quizCD-=dt;
   if(G.luT>0){ G.luT-=dt; dt*=.3; }
-  const p=G.p; G.t+=dt;
+  const p=G.p; G.t+=dt; if(!G.bossOn) G.st+=dt;   // G.st = Schwierigkeitszeit: steht während der Bosskämpfe still, sonst würden lange Bosskämpfe die nächste Welt schwerer machen
   let mx=(kbDown('right')?1:0)-(kbDown('left')?1:0), my=(kbDown('down')?1:0)-(kbDown('up')?1:0);
   if(joy){ const dx=joy.x-joy.ox, dy=joy.y-joy.oy, l=Math.hypot(dx,dy); if(l>6){ mx=dx/Math.max(l,45); my=dy/Math.max(l,45); } }
   const l=Math.hypot(mx,my); if(l>1){mx/=l;my/=l;}
@@ -693,7 +724,8 @@ function update(dt){
 
   G.spawnAcc+=dt*spawnRate()*(G.bossOn?.4:G.nextWorldT>0?0:1); while(G.spawnAcc>=1 && G.en.length<320){ G.spawnAcc--; spawn(); }
   if(G.spawnAcc>1) G.spawnAcc=1;
-  if(G.nextWorldT>0){ G.nextWorldT-=dt; if(G.nextWorldT<=0) nextWorld(); }
+  if(G.endless) endlessTick(dt);
+  else if(G.nextWorldT>0){ G.nextWorldT-=dt; if(G.nextWorldT<=0) nextWorld(); }
   else { G.wt+=dt; const bt=WORLDS[G.world].boss;
     if(!G.warned && G.wt>=WORLD_T-10){ G.warned=true; toast(bt==='abi'?`${BI.abi} Gleich kommt ${lc1(FOES.abi.name)} – der letzte Endboss!`:`⚠️ Gleich kommt der Endboss: ${FOES[bt].name}!`); }
     if(!G.bossOn && G.wt>=WORLD_T){ G.bossOn=true; spawn(bt); SND.play('boss'); tip(bt==='abi'?'abi':'boss'); } }
@@ -726,7 +758,7 @@ function update(dt){
   // Gegner
   for(let i=0;i<G.en.length;i++){ const e=G.en[i]; if(e.dead) continue;
     const dx=p.x-e.x, dy=p.y-e.y, d=Math.hypot(dx,dy)||1, sp=e.sp*(e.slow>0?(FOES[e.type].boss?.8:.5):1);
-    if(!foeAI(e,dt,dx,dy,d)){ e.x+=dx/d*sp*dt; e.y+=dy/d*sp*dt; } inArena(e, e.r); e.flash-=dt; e.slow-=dt; e.frostCd=(e.frostCd||0)-dt;
+    if(!foeAI(e,dt,dx,dy,d)){ e.x+=dx/d*sp*dt; e.y+=dy/d*sp*dt; } inArena(e, e.r); e.flash-=dt; e.slow-=dt; e.frostCd=(e.frostCd||0)-dt; if(e.dps) e.dps*=Math.exp(-dt/2);
 
     for(let k=1;k<=6;k++){ const o=G.en[(i+k)%G.en.length]; if(o===e) continue; const ox=e.x-o.x, oy=e.y-o.y, od=Math.hypot(ox,oy), m=e.r+o.r;
       if(od>0&&od<m){ const f=(m-od)/2/od; e.x+=ox*f; e.y+=oy*f; } }
@@ -739,11 +771,11 @@ function update(dt){
   G.en = G.en.filter(e=>!e.dead);
   for(const s of G.eshots){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.life-=dt; if((s.x-p.x)**2+(s.y-p.y)**2<(s.r+p.r)**2){ s.life=0; hitPlayer(s.dmg, 'shot'); } }
   G.eshots=G.eshots.filter(s=>s.life>0);
-  if(G.won){ G.winT-=dt; if(G.winT<=0) return gameOver(true); }
+  if(G.won && !G.endless && G.winT>0){ G.winT-=dt; if(G.winT<=0){ mode='choice'; joy=null; $('endlessTitle').textContent=`${BI.abi} ${BT.sieg}!`; show('ovEndless'); return; } }
   if(p.hp<=0){
     if(p.revive>0){ p.revive--; p.hp=p.maxHp*.5; for(const e of G.en) if((e.x-p.x)**2+(e.y-p.y)**2<220*220) hurt(e, 9999);
       G.fx.push({x:p.x,y:p.y,r:220,life:.6,max:.6,col:'#fbbf24'}); toast('🪶 Phönixfeder – wiederbelebt!'); }
-    else return gameOver();
+    else return gameOver(!!G.won);   // in der Nachspielzeit bleibt der Sieg
   }
   updChests(dt); if(mode==='play') updStations();
 
@@ -860,7 +892,7 @@ let toastMsg='', toastT=0; function toast(m){ toastMsg=m; toastT=2.5; }
 function hud(){
   const p=G.p; $('xpbar').firstElementChild.style.width=(G.xp/G.need*100)+'%';
   $('hp').firstElementChild.style.width=Math.max(0,p.hp/p.maxHp*100)+'%';
-  $('lvl').textContent='Lv '+G.level; const s=Math.floor(G.t); $('time').textContent=`${WORLDS[G.world].icon} ${G.world+1}/3 · `+(G.bossOn?'⚔️ Boss':G.nextWorldT>0?'🏁':fmtT(Math.max(0,WORLD_T-G.wt)));
+  $('lvl').textContent='Lv '+G.level; const s=Math.floor(G.t); $('time').textContent=G.endless?`♾️ Nachspielzeit ${fmtT(G.et)}`:`${WORLDS[G.world].icon} ${G.world+1}/3 · `+(G.bossOn?'⚔️ Boss':G.nextWorldT>0?'🏁':fmtT(Math.max(0,WORLD_T-G.wt)));
   $('dashBtn').classList.toggle('cd', (p.dashCd||0)>0);
   $('streak').textContent=(G.streak?'🔥'+G.streak+' ':'')+'🍀'+luckNow();
   $('gold').textContent='🪙 '+G.gold; $('pas').textContent=G.cls.icon+' '+G.cls.badge(G.level);
@@ -1053,19 +1085,21 @@ const FOE_NAME = t => t==='shot' ? 'eine Kugel' : (FOES[t]||{}).name || 'ein Geg
 function gameOver(win){
   mode='over'; document.body.classList.remove('playing'); SND.music(-1); SND.play(win?'win':'over');
   if(G.tips){ store.set('ls_tips', false); $('tipsChk').checked=false; }   // Tipps nur beim ersten Spiel, per Häkchen wieder an
-  const ok=G.hist.filter(Boolean).length, a=ok-G.rrOk, s=Math.floor(G.t), wd=G.world+(G.nextWorldT>0?1:0), bonus=(win?1000:0)+wd*300;
-  prog.runs++; if(win) prog.wins++; saveProg(); checkUnlocks();
-  const entry={id:Date.now(), name:G.name, cls:G.cls.icon, area:choice.area.id, pts:a*100+s+G.best*20+bonus, ok, q:G.hist.length, t:s, lvl:G.level, win:!!win};
+  const ok=G.hist.filter(Boolean).length, a=ok-G.rrOk, s=Math.floor(G.t), wd=G.world+(G.nextWorldT>0?1:0), bonus=(win?1000:0)+wd*300, es=G.endless?Math.floor(G.et):0;
+  prog.runs++; if(win) prog.wins++; if(G.endless) prog.bestEndless=Math.max(prog.bestEndless||0, es); saveProg(); checkUnlocks();
+  const entry={id:Date.now(), name:G.name, cls:G.cls.icon, area:choice.area.id, pts:a*100+s+G.best*20+bonus+es*5, ok, q:G.hist.length, t:s, lvl:G.level, win:!!win};
+  if(G.endless) entry.inf=es;
   const all=store.get('ls_scores',[]); all.push(entry); all.sort((x,y)=>y.pts-x.pts); store.set('ls_scores', all.slice(0,300));
   const rank=all.filter(x=>x.area===entry.area).indexOf(entry)+1;
-  $('overTitle').textContent = win ? BI.abi+' Geschafft!' : 'Vorbei';
+  $('overTitle').textContent = G.endless ? `♾️ ${fmtT(es)} Nachspielzeit!` : win ? BI.abi+' Geschafft!' : 'Vorbei';
   $('overPts').innerHTML=`${esc(G.name)}: ${entry.pts} Punkte`+(rank===1?' – 🥇 neuer Rekord!':rank<=10?` – Platz ${rank}`:'');
-  $('overBreak').innerHTML=`${a} richtig × 100 = ${a*100} · ${s} s = ${s} · bester Streak ${G.best} × 20 = ${G.best*20}`+(wd?` · 🏁 ${wd} Welt${wd>1?'en':''} × 300 = ${wd*300}`:'')+(win?` · ${BI.abi} ${BT.sieg} +1000`:'')+
+  $('overBreak').innerHTML=`${a} richtig × 100 = ${a*100} · ${s} s = ${s} · bester Streak ${G.best} × 20 = ${G.best*20}`+(wd?` · 🏁 ${wd} Welt${wd>1?'en':''} × 300 = ${wd*300}`:'')+(win?` · ${BI.abi} ${BT.sieg} +1000`:'')+(G.endless?` · ♾️ Nachspielzeit ${es} s × 5 = ${es*5}`:'')+
+    (G.endless?`<br>In der Nachspielzeit erwischt hat dich: ${FOE_NAME(G.lastHit)}.`+((prog.bestEndless||0)<=es?' Deine längste Nachspielzeit bisher!':` Dein Rekord: ${fmtT(prog.bestEndless)}.`):'')+
     (G.rrOk?` · (${G.rrOk} Zusatzfrage${G.rrOk>1?'n':''} beim Neu-Würfeln zählt nicht)`:'')+
     (win?'':`<br>Erwischt hat dich: ${FOE_NAME(G.lastHit)}, bei ${fmtT(s)}.`+` Erreicht: ${WORLDS[G.world].icon} Welt ${G.world+1} von 3.`)+
     (G.newPages?`<br>📓 ${G.newPages} neue Hefterseite${G.newPages>1?'n':''} freigeschaltet!`:'');
   $('overBoard').innerHTML=boardHtml(entry.area, entry.id); renderBoard();
-  $('overStats').innerHTML=`<div>⏱ ${fmtT(s)}</div><div>${WORLDS[G.world].icon} Welt ${G.world+1}/3</div><div>⬆️ Level ${G.level}</div><div>💥 ${G.kills} besiegt</div><div>✔ ${ok}/${G.hist.length} richtig</div><div>🔥 bester Streak ${G.best}</div><div>★ erreicht ${'★'.repeat(Math.min(3,G.world+1))}</div>`;
+  $('overStats').innerHTML=`<div>⏱ ${fmtT(s)}</div><div>${WORLDS[G.world].icon} Welt ${G.world+1}/3</div><div>⬆️ Level ${G.level}</div><div>💥 ${G.kills} besiegt</div><div>✔ ${ok}/${G.hist.length} richtig</div><div>🔥 bester Streak ${G.best}</div><div>★ erreicht ${'★'.repeat(Math.min(3,G.world+1))}</div>`+(G.endless?`<div>♾️ ${fmtT(es)} Nachspielzeit</div>`:'');
   const D=Object.entries(G.dmgBy).filter(([k])=>WEAPONS[k]||k==='dornen').sort((x,y)=>y[1]-x[1]), mx=D.length?D[0][1]:1;
   $('overDmg').innerHTML=D.map(([k,v])=>{ const W_=(G.p.w[k]&&wInfo(k,G.p.w[k]))||WEAPONS[k]||{icon:'🌵',name:'Dornenmantel'}; return `<div class="dmgrow"><b>${W_.icon} ${W_.name}</b><i style="width:${Math.max(3,v/mx*100)}%"></i><span>${Math.round(v).toLocaleString('de-DE')}</span></div>`; }).join('')||'<p class="hint">–</p>';
   $('overWrong').innerHTML=G.wrongs.length?G.wrongs.map(f=>`<div class="wrong"><b>${fmt(f.q)}</b>${qMedia(f)}✔ ${ansHtml(f.a[0])}<br><span style="color:var(--mut)">${fmt(f.e)}</span></div>`).join(''):'<p>Nichts – alles richtig! 🎉</p>';
@@ -1179,6 +1213,7 @@ function helpHtml(){
   <h3>⭐ Superwaffen</h3><p>Waffe ab Stufe ${EVO_WEP}, passendes Buch ab Stufe ${EVO_BOOK} und <b>${EVO_STREAK} richtige Antworten in Folge</b> → beim nächsten Level-up kommt die Superwaffe als goldene Karte.</p><div class="tbl">${E}</div>
   <h3>📦 Kisten und Gegenstände</h3><p>In den Welten liegen ${CHESTS.join(', ')} Kisten – später gibt es weniger Level-ups, dafür mehr Kisten. Mit genug 🪙 Gold läufst du hinein: Frage, dann ein Gegenstand. Jede Kiste wird teurer.</p><div class="tbl">${I}</div>
   <h3>🏛️ Lernstationen</h3><p>${new Set(STATIONS).size===1?STATIONS[0]:STATIONS.join(', ')} pro Welt (blau auf der Karte). Eine Frage der höchsten Stufe dieser Welt (Welt 1 leicht, Welt 2 mittel, Welt 3 schwer): richtig = 3 Karten, alle mindestens episch. Falsch = nichts. Jede Station gibt es nur einmal.</p>
+  <h3>♾️ Nachspielzeit</h3><p>Nach dem letzten Endboss kannst du die Runde beenden oder weiterspielen. In der Nachspielzeit wird es jede Minute deutlich schwerer, die Endbosse kommen stärker zurück. Der Sieg zählt schon – jede überlebte Sekunde bringt 5 Punkte extra für die Bestenliste.</p>
   <h3>👑 Elite-Gegner und Fundstücke</h3><p>Etwa jede Minute kommt ein großer, goldener Gegner. Besiegt lässt er eine <b>Gratis-Kiste</b> und ein Fundstück fallen: 🧲 Magnet (alle Kristalle), 💣 Bombe (alle Gegner um dich), 🧪 Trank (halbes Leben).</p>
   <h3>🔓 Freischalten</h3><ul>${U}</ul>
   <h3>📓 Hefter</h3><p>Richtige Antworten schalten Seiten in deinem Hefter frei – zum Nachlesen und Lernen.</p>
@@ -1200,7 +1235,7 @@ const fmtT = t => { const s=Math.max(0,Math.ceil(t)); return Math.floor(s/60)+':
 function boardHtml(area, mark){
   const L=store.get('ls_scores',[]).filter(s=>s.area===area).sort((a,b)=>b.pts-a.pts).slice(0,10);
   if(!L.length) return '<p class="hint">Noch keine Einträge – sei die oder der Erste!</p>';
-  return '<table class="board">'+L.map((s,i)=>`<tr class="${s.id===mark?'me':''}"><td>${['🥇','🥈','🥉'][i]||(i+1)+'.'}</td><td>${s.cls||''} ${esc(s.name)}${s.win?' '+BI.abi:''}</td><td>${s.pts}</td><td>${s.ok}/${s.q} ✔ · ${fmtT(s.t)}</td></tr>`).join('')+'</table>';
+  return '<table class="board">'+L.map((s,i)=>`<tr class="${s.id===mark?'me':''}"><td>${['🥇','🥈','🥉'][i]||(i+1)+'.'}</td><td>${s.cls||''} ${esc(s.name)}${s.win?' '+BI.abi:''}</td><td>${s.pts}</td><td>${s.ok}/${s.q} ✔ · ${fmtT(s.t)}${s.inf!==undefined?` · ♾️ ${fmtT(s.inf)}`:''}</td></tr>`).join('')+'</table>';
 }
 function renderBoard(){ $('board').innerHTML=boardHtml(choice.area.id); }
 
@@ -1288,7 +1323,9 @@ $('focusLink').onclick=()=>{ let u=location.origin+location.pathname+'?bereich='
 renderFocus();
 $('startBtn').onclick=start; $('againBtn').onclick=start;
 $('menuBtn').onclick=()=>{ G=null; mode='menu'; renderBoard(); updHeftInfo(); show('ovStart'); };
-$('quitBtn').onclick=()=>{ if(G) gameOver(false); };
+$('quitBtn').onclick=()=>{ if(G) gameOver(!!G.won); };
+$('endlessStop').onclick=()=>{ if(G) gameOver(true); };
+$('endlessGo').onclick=startEndless;
 const sndLabel=()=>{ $('sndSfx').textContent=(SND.set.sfx?'🔊':'🔇')+' Geräusche'; $('sndMus').textContent=(SND.set.music?'🎵':'🔇')+' Musik'; };
 $('sndSfx').onclick=()=>{ SND.toggle('sfx'); sndLabel(); }; $('sndMus').onclick=()=>{ SND.toggle('music'); sndLabel(); }; sndLabel();
 $('pauseBtn').onclick=()=>{ if(mode==='play') pause(); }; $('resumeBtn').onclick=resume;
