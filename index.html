@@ -971,10 +971,13 @@ function openQuiz(){
   const opts=f.a.map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-.5);
   // Erst lesen: Antworten erscheinen nach einer Lesezeit (je nach Textlänge, Code länger) – erst dann läuft der Bonus-Balken
   const code=f.q.includes('\n'), readMs=Math.min(8000, Math.max(1500, f.q.length*28 + (code?2500:0)));
-  Q={f, again, opts, reroll:!!G.rerollQ, t0:Infinity, read0:performance.now(), readMs, bonus:Math.max(8, 14 - G.t/60)*1000, done:false, shown:false};
+  // Lange Aufgaben (viel Text in Frage + Antworten, Code, Bild, Stufe 3) bekommen mehr Zeit für den Glücksbonus: bis +12 s
+  const txt=f.q.length+f.a.reduce((s,t)=>s+(typeof t==='string'?t.length:40),0);
+  const extra=Math.round(Math.min(12000, Math.max(0,txt-220)*30 + (code?3000:0) + (qMedia(f)||f.a.some(t=>typeof t==='object')?2000:0) + (f.d>=3?2000:0))/1000);
+  Q={f, again, opts, reroll:!!G.rerollQ, t0:Infinity, read0:performance.now(), readMs, bonus:(Math.max(8, 14 - G.t/60)+extra)*1000, done:false, shown:false};
   G.rerollQ=false;
   $('qinfo').textContent=(G.stationMode?'🏛️ Lernstation · ':G.chestMode?'📦 Kiste · ':'')+(again?'🔁 Wiederholung · ':'')+'Stufe '+'★'.repeat(f.d)+'☆'.repeat(3-f.d);
-  $('qluck').textContent=(G.streak?'🔥 Streak '+G.streak+' · ':'')+'⚡ schnell = mehr Glück';
+  $('qluck').textContent=(G.streak?'🔥 Streak '+G.streak+' · ':'')+'⚡ schnell = mehr Glück'+(extra>=2?' · ⏱️ lange Aufgabe: +'+extra+' s':'');
   $('qtext').innerHTML=fmt(f.q)+qMedia(f);
   $('qans').classList.toggle('grid', opts.some(o=>typeof o.t==='object'));
   $('qans').innerHTML=opts.map((o,i)=>`<button class="ans ${typeof o.t==='object'?'media':''}" data-i="${i}"><span class="kn">${i+1}</span>${ansHtml(o.t)}</button>`).join('');
