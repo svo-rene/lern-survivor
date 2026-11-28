@@ -20,7 +20,7 @@ Je Lernbereich eine Datei `kurs/<id>.js`, die Liste der Bereiche steht in [`kurs
 {d: 1, q: 'Was ergibt `7 % 3`?', a: ['1', '2', '2.33', '0'], e: '`%` liefert den Rest.', src: 'OPAL LB2 2.1.3'}
 ```
 
-- `d` Schwierigkeit 1–3: Welt 1 fragt nur Stufe 1 (Grundlagen), danach kommen schwerere dazu – Stufe 1 bleibt am häufigsten
+- `d` Schwierigkeit 1–3: am Anfang nur Stufe 1 (Grundlagen), mit der Spielzeit kommen Stufe 2 und 3 fließend dazu; Lernstationen fragen etwas schwerer (Mischung in `DMIX`)
 - `a` vier Antworten – **die erste ist die richtige**, das Spiel mischt sie
 - `e` kurze Erklärung, die nach der Antwort erscheint; `src` Quelle (OPAL-Seite oder Lehrplan)
 - **Bilder:** `plot: {x: [0, 10], y: [0, 100], curves: [{f: function(n) { return n * n; }, label: 'A'}]}` zeichnet ein Diagramm aus Funktionen (auch `points`, `xl`, `yl`), `svg: '<svg …>'` ein selbst gezeichnetes SVG, `img: 'img/x.svg'` eine Datei; dazu `alt` als Beschreibung. Auch Antworten dürfen Bilder sein: `{plot: {…, mini: true}, alt: 'Parabel'}` statt Text (die erste Antwort bleibt die richtige).
