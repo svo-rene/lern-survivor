@@ -13,8 +13,9 @@ window.FAECHER = [
    bosse: [['🧪', 'Das Experiment'], ['📝', 'Die Leistungskontrolle'], ['👩‍🏫', 'Die Lehrkraft']], sieg: 'Lehrkraft überzeugt', aufgaben: 'teilt Aufgaben aus'},
   {id: 'deutsch',    icon: '📖', name: 'Deutsch',    stufe: 'Leistungskurs Klasse 11/12',
    bosse: [['📝', 'Die Klausur'], ['🧑‍🏫', 'Der Tutor'], ['🎓', 'Das Abitur']], sieg: 'Abitur bestanden', aufgaben: 'verteilt Gedichte zur Analyse',
-   // Stufen je Welt [Stufe 1, 2, 3] bei Beginn Welt 1, 2, 3 und am Ende: Welt 1 nur Grundlagen, Spezielles erst ab Welt 2
-   dmix: {frage: [[1, 0, 0], [1, 0, 0], [.4, .5, .1], [.2, .45, .35]], station: [[1, 0, 0], [1, 0, 0], [.2, .6, .2], [0, .4, .6]]}},
+   // Stufen je Welt [Stufe 1, 2, 3] bei Beginn Welt 1, 2, 3 und am Ende: nur ganz am Anfang Grundlagen, dann schnell schwerer;
+   // adaptiv: wer von den letzten 6 Fragen weniger als die Hälfte richtig hat, bekommt wieder mehr Grundlagen
+   dmix: {frage: [[1, 0, 0], [.25, .6, .15], [.1, .45, .45], [0, .35, .65]], station: [[.8, .2, 0], [.1, .55, .35], [0, .4, .6], [0, .2, .8]]}, adaptiv: true},
 ];
 // Reihenfolge wie im Kurs: Grundlagen → Algorithmen → Datenstrukturen → Kl. 11 → Kl. 12
 window.LERNBEREICHE = [
