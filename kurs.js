@@ -11,6 +11,8 @@ window.FAECHER = [
    bosse: [['📝', 'Die Leistungskontrolle'], ['🧑‍🏫', 'Der Tutor'], ['🎓', 'Das Abitur']], sieg: 'Abitur bestanden', aufgaben: 'verteilt Hausaufgaben'},
   {id: 'physik',     icon: '🧲', name: 'Physik',     stufe: 'Klasse 7',
    bosse: [['🧪', 'Das Experiment'], ['📝', 'Die Leistungskontrolle'], ['👩‍🏫', 'Die Lehrkraft']], sieg: 'Lehrkraft überzeugt', aufgaben: 'teilt Aufgaben aus'},
+  {id: 'deutsch',    icon: '📖', name: 'Deutsch',    stufe: 'Klasse 11/12',
+   bosse: [['📝', 'Die Klausur'], ['🧑‍🏫', 'Der Tutor'], ['🎓', 'Das Abitur']], sieg: 'Abitur bestanden', aufgaben: 'verteilt Gedichte zur Analyse'},
 ];
 // Reihenfolge wie im Kurs: Grundlagen → Algorithmen → Datenstrukturen → Kl. 11 → Kl. 12
 window.LERNBEREICHE = [
@@ -26,5 +28,6 @@ window.LERNBEREICHE = [
   {id: 'datenbank',  fach: 'informatik', icon: '🗄️', name: 'Datenmanagement'},
   {id: 'sicherheit', fach: 'informatik', icon: '🔐', name: 'Informationssicherheit'},
   {id: 'kraefte',    fach: 'physik',     icon: '⚖️', name: 'Kräfte'},
+  {id: 'lyrik',      fach: 'deutsch',    icon: '🪶', name: 'Lyrik'},
 ].filter((b) => window.KURS && window.KURS[b.id])
  .map((b) => Object.assign(b, {stufe: window.KURS[b.id].stufe, fragen: window.KURS[b.id].fragen}));

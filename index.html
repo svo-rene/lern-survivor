@@ -58,6 +58,7 @@ code{background:#0006;padding:1px 5px;border-radius:5px;font-family:Consolas,mon
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.2;font-size:1em}
 .frac>span{padding:0 .25em;white-space:nowrap} .frac>span:first-child{border-bottom:1.5px solid currentColor}
 sub{font-size:.7em}
+.vers{display:block;margin:10px 0 0;padding:8px 14px;border-left:3px solid #a78bfa;background:#0004;border-radius:6px;font:italic 16px/1.5 Georgia,"Times New Roman",serif;text-align:left}
 pre.code{background:#0008;color:#a7f3d0;font:15px/1.45 Consolas,monospace;padding:10px 12px;border-radius:10px;margin:10px 0 0;white-space:pre;overflow-x:auto;text-align:left}
 .ans{display:block;width:100%;text-align:left;margin:7px 0;padding:12px;border-radius:10px;border:2px solid var(--line);background:#0e1914;color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
 .ans.ok{border-color:var(--ok);background:#0f3320} .ans.bad{border-color:var(--bad);background:#3a1414}
@@ -280,11 +281,11 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
 </div></div>
 <button id="dashBtn" aria-label="Ausweichen">💨</button>
 
-<script src="kurs/python.js"></script><script src="kurs/algo.js"></script><script src="kurs/rekursion.js"></script><script src="kurs/daten.js"></script><script src="kurs/ki.js"></script><script src="kurs/technik.js"></script><script src="kurs/oop.js"></script><script src="kurs/netze.js"></script><script src="kurs/automaten.js"></script><script src="kurs/datenbank.js"></script><script src="kurs/sicherheit.js"></script><script src="kurs/kraefte.js"></script>
+<script src="kurs/python.js"></script><script src="kurs/algo.js"></script><script src="kurs/rekursion.js"></script><script src="kurs/daten.js"></script><script src="kurs/ki.js"></script><script src="kurs/technik.js"></script><script src="kurs/oop.js"></script><script src="kurs/netze.js"></script><script src="kurs/automaten.js"></script><script src="kurs/datenbank.js"></script><script src="kurs/sicherheit.js"></script><script src="kurs/kraefte.js"></script><script src="kurs/lyrik.js"></script>
 <script src="kurs.js"></script>
 <script src="heft/python.js"></script><script src="heft/algo.js"></script><script src="heft/rekursion.js"></script><script src="heft/daten.js"></script>
 <script src="heft/ki.js"></script><script src="heft/technik.js"></script><script src="heft/oop.js"></script><script src="heft/netze.js"></script>
-<script src="heft/automaten.js"></script><script src="heft/datenbank.js"></script><script src="heft/sicherheit.js"></script><script src="heft/kraefte.js"></script>
+<script src="heft/automaten.js"></script><script src="heft/datenbank.js"></script><script src="heft/sicherheit.js"></script><script src="heft/kraefte.js"></script><script src="heft/lyrik.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="render3d.js"></script>
 <script src="sound.js"></script>
@@ -990,8 +991,10 @@ const esc = s => s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
 // Formelsatz (nur außerhalb von Code): $F_G = m · g$ → Buchstaben kursiv, _G bzw. _{12} tiefgestellt; {{a|b}} → Bruch
 const fmtMath = s => s.replace(/\$([^$\n]+)\$/g,(m,f)=>f.replace(/_\{([^}]*)\}|_([A-Za-z0-9])|([A-Za-zΔ])/g,(x,s1,s2,l)=>l?`<i>${l}</i>`:`<sub>${s1||s2}</sub>`))
   .replace(/\{\{([^{}|]+)\|([^{}]+)\}\}/g,'<span class="frac"><span>$1</span><span>$2</span></span>');
-const fmt = s => esc(s).split(/(`[^`]+`)/).map(p=>p.length>1&&p[0]==='`'&&p.endsWith('`')
-  ? (c=>c.includes('\n')?`<pre class="code">${c}</pre>`:`<code>${c}</code>`)(p.slice(1,-1)) : fmtMath(p)).join('');
+// Verse (Gedichtauszug): ~~Vers 1\nVers 2~~ → eingerückt, kursiv, mit Zeilenumbrüchen
+const fmt = s => esc(s).split(/(`[^`]+`|~~[^~]+~~)/).map(p=>p.length>1&&p[0]==='`'&&p.endsWith('`')
+  ? (c=>c.includes('\n')?`<pre class="code">${c}</pre>`:`<code>${c}</code>`)(p.slice(1,-1))
+  : p.length>4&&p.startsWith('~~')&&p.endsWith('~~') ? `<span class="vers">${fmtMath(p.slice(2,-2)).replace(/\n/g,'<br>')}</span>` : fmtMath(p)).join('');
 // ---------- Bilder in Fragen und Antworten ----------
 // Frage: img: 'img/x.svg' (Datei) | svg: '<svg…>' (selbst gezeichnet) | plot: {…} (Diagramm aus Funktionen), dazu alt: 'Beschreibung'
 // Antwort: statt Text ein Objekt {plot|svg|img: …, alt: '…'}; die erste Antwort ist wie immer die richtige
