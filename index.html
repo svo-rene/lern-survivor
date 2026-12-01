@@ -410,7 +410,7 @@ const FOES = {
   lock:   {r:18, hp:70, sp:42,  dmg:22, xp:4, col:'#94a3b8', name:'Brummbrocken'},
   // Bosse: cap = Schaden pro Sekunde, ab dem der Boss-Panzer die Hälfte schluckt (siehe hurt)
   boss:   {r:44, hp:7500, cap:320, sp:100, dmg:52, xp:40, col:'#ef4444', name:'Die Leistungskontrolle', boss:true},
-  abi:    {r:62, hp:230000, cap:3800, sp:110, dmg:70, xp:0, col:'#a78bfa', name:'Das Abitur', boss:true},   // Endboss: alle Muster, dazu Kugelspirale und Forks
+  abi:    {r:62, hp:200000, cap:3800, sp:110, dmg:62, xp:0, col:'#a78bfa', name:'Das Abitur', boss:true},   // Endboss: alle Muster, dazu Kugelspirale und Forks
   spam:   {r:13, hp:26, sp:60,  dmg:12, xp:2, col:'#facc15', name:'Spuckpilz'},        // hält Abstand, schießt
   fork:   {r:12, hp:22, sp:72,  dmg:12, xp:2, col:'#4ade80', name:'Schleimi'},        // teilt sich beim Besiegen
   over:   {r:15, hp:40, sp:52,  dmg:20, xp:3, col:'#fb923c', name:'Rolligel'},    // stürmt plötzlich los
@@ -615,8 +615,9 @@ function spawn(type){
     else { const q=Math.random(); type = (G.st>100&&q<.12)?'lock':(G.st>40&&q<.12+gl)?'glitch':'bug'; } }
   // Schwierigkeit wächst mit der Zeit immer schneller (eine Runde soll nach einigen Minuten enden)
   const f=FOES[type], hm=1+G.st/DIFF.hp+(G.st/DIFF.hp2)**DIFF.pw, sm=Math.min(3.5,1+G.st/DIFF.sp);
-  const L=harsh(), P=press(), W3=G.world>=2?1:0, big=f.boss, hp=big ? f.hp : f.hp*hm*(1+.55*L+.35*W3)*(1+.5*P)*WORLD_HP[Math.min(2,G.world)]*(1+.6*finale())*endlessMul('hp');   // Welt 3: zusätzlich mehr Leben   // Bosse: feste Lebenspunkte
-  const e={type, x:p.x+Math.cos(a)*d, y:p.y+Math.sin(a)*d, r:f.r, hp, max:hp, sp:f.sp*(big?1:Math.min(3.8, sm*(1+.14*L+.06*P)*WORLD_SP[Math.min(2,G.world)])*(G.endless?Math.min(1.6,1+G.et/300):1)), dmg:f.dmg*(1+G.st/DIFF.dmg+(G.st/DIFF.dmg2)**2)*(big?1:(1+.4*L+.25*W3)*(1+.35*P)*WORLD_DMG[Math.min(2,G.world)]*(1+.3*finale())*endlessMul('dmg')), xp:f.xp, col:f.col, flash:0, slow:0, ai:2.5, cd:1+Math.random()*2};
+  // Im Bosskampf werden Begleiter gedämpft (Härte höchstens 0,8, Finale höchstens 0,8) – der Boss selbst soll die Hauptaufgabe sein
+  const BK=G.bossOn&&!G.endless, L=BK?Math.min(.8,harsh()):harsh(), FI=BK?Math.min(.8,finale()):finale(), P=press(), W3=G.world>=2?1:0, big=f.boss, hp=big ? f.hp : f.hp*hm*(1+.55*L+.35*W3)*(1+.5*P)*WORLD_HP[Math.min(2,G.world)]*(1+.6*FI)*endlessMul('hp');   // Welt 3: zusätzlich mehr Leben   // Bosse: feste Lebenspunkte
+  const e={type, x:p.x+Math.cos(a)*d, y:p.y+Math.sin(a)*d, r:f.r, hp, max:hp, sp:f.sp*(big?1:Math.min(3.8, sm*(1+.14*L+.06*P)*WORLD_SP[Math.min(2,G.world)])*(G.endless?Math.min(1.6,1+G.et/300):1)), dmg:f.dmg*(1+G.st/DIFF.dmg+(G.st/DIFF.dmg2)**2)*(big?1:(1+.4*L+.25*W3)*(1+.35*P)*WORLD_DMG[Math.min(2,G.world)]*(1+.3*FI)*endlessMul('dmg')), xp:f.xp, col:f.col, flash:0, slow:0, ai:2.5, cd:1+Math.random()*2};
   inArena(e, e.r); G.en.push(e); return e;
 }
 // Gegnerische Geschosse (Spam, Bosse)
@@ -712,7 +713,7 @@ const DIFF = {hp:60, hp2:78, pw:3, sp:130, dmg:205, dmg2:105, spawn:31, spawn2:6
 // Gegner-Leben je Welt: Welt 1 zum Reinkommen, danach so zäh, dass Level-ups allein nicht reichen (🧠 Wissen aus Lernstationen gleicht es aus)
 const WORLD_HP = [1, 1.45, 2.1], WORLD_DMG = [1, 1.15, 1.45], WORLD_SP = [1, 1, 1.12];
 // Tempo: in der Spätphase bis zu +20 % (Welt 3 dazu +12 %), nie über die Obergrenze
-const spawnRate = () => Math.min(G.endless?85:48, (0.7 + G.st/DIFF.spawn + (G.st/DIFF.spawn2)**2)*(1+.25*late()+.4*finale()+.25*press())*endlessMul('spawn'));
+const spawnRate = () => Math.min(G.endless?85:48, (0.7 + G.st/DIFF.spawn + (G.st/DIFF.spawn2)**2)*(1+.25*late()+.4*(G.bossOn&&!G.endless?Math.min(.8,finale()):finale())+.25*press())*endlessMul('spawn'));
 
 // ================= Update =================
 const keys = {}; let joy = null;
