@@ -8,6 +8,7 @@
 :root{--bg:#0b1410;--panel:#14211b;--line:#2c4a3a;--ink:#e8f3ec;--mut:#8fb3a0;--acc:#ffd166;--ok:#4ade80;--bad:#f87171;
   --r0:#cbd5e1;--r1:#60a5fa;--r2:#c084fc;--r3:#fbbf24}
 *{box-sizing:border-box}
+*{touch-action:pan-x pan-y}  /* kein Pinch- und Doppeltipp-Zoom, auch in scrollbaren Feldern; body/Joystick bleiben touch-action:none */
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;touch-action:none;user-select:none}
 canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
 #g3{background:#a7d8f0}
@@ -290,6 +291,10 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
 <script src="render3d.js"></script>
 <script src="sound.js"></script>
 <script>
+// Zoomen per Touch/Trackpad abschalten (iOS-Safari ignoriert user-scalable=no)
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+document.addEventListener('wheel',e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
 'use strict';
 // ================= Inhalte =================
 const CLASSES = [
