@@ -11,8 +11,8 @@ window.FAECHER = [
    bosse: [['📝', 'Die Leistungskontrolle'], ['🧑‍🏫', 'Der Tutor'], ['🎓', 'Das Abitur']], sieg: 'Abitur bestanden', aufgaben: 'verteilt Hausaufgaben'},
   {id: 'physik',     icon: '🧲', name: 'Physik',     stufe: 'Klasse 7',
    bosse: [['🧪', 'Das Experiment'], ['📝', 'Die Leistungskontrolle'], ['👩‍🏫', 'Die Lehrkraft']], sieg: 'Lehrkraft überzeugt', aufgaben: 'teilt Aufgaben aus'},
-  {id: 'deutsch',    icon: '📖', name: 'Deutsch',    stufe: 'Leistungskurs Klasse 11/12',
-   bosse: [['📝', 'Die Klausur'], ['🧑‍🏫', 'Der Tutor'], ['🎓', 'Das Abitur']], sieg: 'Abitur bestanden', aufgaben: 'verteilt Gedichte zur Analyse',
+  {id: 'deutsch',    icon: '📖', name: 'Deutsch',    stufe: 'Klasse 10 und LK 11/12',
+   bosse: [['📝', 'Die Klausur'], ['🧑‍🏫', 'Der Tutor'], ['🎓', 'Das Abitur']], sieg: 'Abitur bestanden', aufgaben: 'verteilt Texte zur Analyse',
    // Stufen je Welt [Stufe 1, 2, 3] bei Beginn Welt 1, 2, 3 und am Ende: nur ganz am Anfang Grundlagen, dann schnell schwerer;
    // adaptiv: wer von den letzten 6 Fragen weniger als die Hälfte richtig hat, bekommt wieder mehr Grundlagen
    dmix: {frage: [[1, 0, 0], [.25, .6, .15], [.1, .45, .45], [0, .35, .65]], station: [[.8, .2, 0], [.1, .55, .35], [0, .4, .6], [0, .2, .8]]}, adaptiv: true},
@@ -32,5 +32,6 @@ window.LERNBEREICHE = [
   {id: 'sicherheit', fach: 'informatik', icon: '🔐', name: 'Informationssicherheit'},
   {id: 'kraefte',    fach: 'physik',     icon: '⚖️', name: 'Kräfte'},
   {id: 'lyrik',      fach: 'deutsch',    icon: '🪶', name: 'Lyrik'},
+  {id: 'epik',       fach: 'deutsch',    icon: '📚', name: 'Epik'},
 ].filter((b) => window.KURS && window.KURS[b.id])
  .map((b) => Object.assign(b, {stufe: window.KURS[b.id].stufe, fragen: window.KURS[b.id].fragen}));
