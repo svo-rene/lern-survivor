@@ -1,6 +1,6 @@
 'use strict';
 // 🎄 Weihnachtsspezial – Escape-Spiel im Dezember 2026: Physik Klasse 7 (15.12.2026) und Informatik LK 11 / LK 12
-// (LK: der Schneemann Frostbert hat den Weihnachtsmann eingesperrt).
+// (LK: der Eiskobold Frostbert hat den Weihnachtsmann eingesperrt).
 // In jeder Welt ist ein Geschenkpaket versteckt. Wer es findet und die Frage richtig beantwortet, bekommt eine Zahl.
 // Die Gruppe addiert die Zahlen aller drei Welten (die Summe zeigt das Spiel NICHT an).
 // - Drei Lernbereiche (Varianten in V unten, je eigene Zahlen, Zeiten, Fragen und eigener Speicher):
@@ -42,7 +42,7 @@ window.XM = (() => {
       {q: 'Ein Luftballon wird am Weihnachtspulli gerieben und zieht danach Papierschnipsel an. Warum?', a: ['Er ist elektrisch geladen', 'Er ist magnetisch geworden', 'Er ist leichter geworden', 'Er ist warm geworden']},
     ],
   ]};
-  const FROST = '⛄ Der Schneemann <b>Frostbert</b> hat den Weihnachtsmann eingesperrt! Das Schloss öffnet nur die Summe der drei Zahlen aus den Paketen. ';
+  const FROST = '❄ Der Eiskobold <b>Frostbert</b> hat den Weihnachtsmann eingesperrt! Das Schloss öffnet nur die Summe der drei Zahlen aus den Paketen. ';
   V['weihnachten-lk11'] = {suf: '_lk11', zahl: [1, 2, 3], t: {show: 15, arrow: 45, arrow2: 20}, kurs: ['technik', 'algo', 'rekursion', 'ki'], story: FROST,
    stufe: 'Escape-Spiel gegen Frostbert: In jeder Welt ist ein 🎁 Geschenkpaket versteckt · Fragen aus Technischer Informatik, Algorithmen, Rekursion, KI', fragen: [
     [ // Welt 1 – Technische Informatik
