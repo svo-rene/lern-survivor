@@ -1,8 +1,12 @@
 'use strict';
-// 🎄 Weihnachtsspezial – Physik Klasse 7, Escape-Spiel am 15.12.2026
-// In jeder Welt ist ein Geschenkpaket versteckt. Wer es findet und die Physikfrage richtig beantwortet, bekommt eine Zahl.
+// 🎄 Weihnachtsspezial – Escape-Spiel im Dezember 2026: Physik Klasse 7 (15.12.2026) und Informatik LK 11 / LK 12
+// (LK: der Schneemann Frostbert hat den Weihnachtsmann eingesperrt).
+// In jeder Welt ist ein Geschenkpaket versteckt. Wer es findet und die Frage richtig beantwortet, bekommt eine Zahl.
 // Die Gruppe addiert die Zahlen aller drei Welten (die Summe zeigt das Spiel NICHT an).
-// - Lernbereich „Weihnachtsspezial“ (Physik) gibt es nur vom 15.12.2026 bis 6.1.2027 – oder immer mit ?paket-test=1.
+// - Drei Lernbereiche (Varianten in V unten, je eigene Zahlen, Zeiten, Fragen und eigener Speicher):
+//   „Weihnachtsspezial“ (Physik, ?bereich=weihnachten), „Weihnachtsspezial LK 11“ und „… LK 12“ (Informatik,
+//   ?bereich=weihnachten-lk11 bzw. ?bereich=weihnachten-lk12; LK: Paket nach 15 s, Pfeil nach 45 s, damit eine Gruppe in 5–8 min fertig ist).
+// - Die Lernbereiche gibt es nur vom 15.12.2026 bis 6.1.2027 – oder immer mit ?paket-test=1.
 //   Davor/danach ist alles wie sonst: Der Bereich fehlt, kein Paket, nichts ändert sich.
 // - Testmodus ?paket-test=1: kurze Zeiten, eigener Speicher (echte Funde bleiben unberührt), Knopf „Pakete zurücksetzen“.
 // - ?paket-reset=1 löscht die gefundenen Zahlen auf diesem Gerät (z. B. bevor die nächste Gruppe das iPad bekommt).
@@ -14,13 +18,14 @@ window.XM = (() => {
   const TEST = URLQ.get('paket-test') === '1';
   const now = new Date();
   const ON = TEST || (now >= new Date(2026, 11, 15) && now < new Date(2027, 0, 7));
-  const KEY = TEST ? 'ls_paket_test' : 'ls_paket_2026';
-  // Zeiten in Sekunden echter Spielzeit (Pausenmenü zählt nicht): Paket erscheint, Pfeil nach … ohne Fund, Pfeil nach neuem Platz
-  const T = TEST ? {show: 6, arrow: 20, arrow2: 10} : {show: 30, arrow: 180, arrow2: 60};
-  const ZAHL = [2, 3, 4];
   const MIN_D = 900;   // Abstand zum Spieler: deutlich außerhalb des Bildes (man sieht etwa ±550)
-  // Fragen je Welt: die erste Antwort ist die richtige, die Reihenfolge wird gemischt
-  const FRAGEN = [
+  // Varianten je Lernbereich-id. suf: Endung des Speicherschlüssels · zahl: Zahl je Welt · t: Zeiten in Sekunden echter Spielzeit
+  // (Pausenmenü zählt nicht): Paket erscheint, Pfeil nach … Suchzeit ohne Fund, Pfeil nach neuem Platz · kurs: Lernbereiche,
+  // deren Fragen (Kisten, Lernstationen) und Hefter mitgenutzt werden · fragen: je Welt, die erste Antwort ist die richtige (wird gemischt)
+  const T_TEST = {show: 6, arrow: 20, arrow2: 10};
+  const V = {};
+  V.weihnachten = {suf: '', zahl: [2, 3, 4], t: {show: 30, arrow: 180, arrow2: 60}, kurs: ['kraefte'],
+   stufe: 'Escape-Spiel: In jeder Welt ist ein 🎁 Geschenkpaket versteckt · Fragen wie bei Kräfte', fragen: [
     [ // Welt 1 – Gewichtskraft und Federn
       {q: 'Der Weihnachtsmann hebt ein Geschenk mit der Masse 2 kg. Wie groß ist seine Gewichtskraft?', a: ['20 N', '2 N', '200 N', '0,2 N']},
       {q: 'Eine Feder der Paketwaage dehnt sich bei 1 N um 2 cm. Wie weit dehnt sie sich bei 3 N?', a: ['6 cm', '3 cm', '5 cm', '1,5 cm']},
@@ -36,25 +41,66 @@ window.XM = (() => {
       {q: 'Zwei Magnete werden mit den Nordpolen aneinander gehalten. Was passiert?', a: ['Sie stoßen sich ab', 'Sie ziehen sich an', 'Es passiert nichts']},
       {q: 'Ein Luftballon wird am Weihnachtspulli gerieben und zieht danach Papierschnipsel an. Warum?', a: ['Er ist elektrisch geladen', 'Er ist magnetisch geworden', 'Er ist leichter geworden', 'Er ist warm geworden']},
     ],
-  ];
+  ]};
+  const FROST = '⛄ Der Schneemann <b>Frostbert</b> hat den Weihnachtsmann eingesperrt! Das Schloss öffnet nur die Summe der drei Zahlen aus den Paketen. ';
+  V['weihnachten-lk11'] = {suf: '_lk11', zahl: [1, 2, 3], t: {show: 15, arrow: 45, arrow2: 20}, kurs: ['technik', 'algo', 'rekursion', 'ki'], story: FROST,
+   stufe: 'Escape-Spiel gegen Frostbert: In jeder Welt ist ein 🎁 Geschenkpaket versteckt · Fragen aus Technischer Informatik, Algorithmen, Rekursion, KI', fragen: [
+    [ // Welt 1 – Technische Informatik
+      {q: 'Frostbert hat das Tor mit dem Binärcode `1011 0101` verriegelt. Welche Hexadezimalzahl ist das?', a: ['B5', 'A5', 'B3', '5B']},
+      {q: 'Frostberts 8-Bit-Thermometer zeigt im Zweierkomplement `1111 1110`. Welche Temperatur ist gemeint?', a: ['−2 °C', '254 °C', '−126 °C', '−1 °C']},
+      {q: 'Die Tür zur Wichtelwerkstatt öffnet nur, wenn genau einer der beiden Schalter A und B eingeschaltet ist. Welches Gatter steckt dahinter?', a: ['XOR', 'AND', 'OR', 'NAND']},
+    ],
+    [ // Welt 2 – Algorithmen, Komplexität, Rekursion
+      {q: 'Frostbert sucht einen Namen in der sortierten Wunschliste mit 1024 Einträgen – mit binärer Suche. Wie viele Vergleiche braucht er höchstens?', a: ['etwa 10', 'etwa 100', 'etwa 512', 'etwa 1024']},
+      {q: 'Frostbert sortiert 1000 Geschenke mit Selectionsort (Laufzeit O(n²)) in 4 Sekunden. Wie lange braucht er ungefähr für 2000 Geschenke?', a: ['16 s', '8 s', '4 s', '6 s']},
+      {q: 'Die rekursive Funktion `f(n)` gibt für n = 0 den Wert 0 zurück, sonst `n + f(n - 1)`. Was liefert `f(4)`?', a: ['10', '4', '24', '0']},
+    ],
+    [ // Welt 3 – KI, Projektmanagement, Datenbanken
+      {q: 'Die Wichtel zeigen einer KI 10 000 Fotos, auf denen jeweils dabeisteht, ob „Geschenk“ oder „Kohle“ zu sehen ist. Welche Art des Lernens ist das?', a: ['Überwachtes Lernen', 'Unüberwachtes Lernen', 'Bestärkendes Lernen', 'Gar kein Lernen']},
+      {q: 'Das Wichtelteam arbeitet nach Scrum. Wie heißt der kurze, feste Arbeitsabschnitt (z. B. zwei Wochen), an dessen Ende ein nutzbares Zwischenergebnis steht?', a: ['Sprint', 'Meilenstein', 'Wasserfall', 'Backlog']},
+      {q: 'Tabelle `geschenk(name, gewicht)`. Welche Abfrage liefert die Namen aller Geschenke, die schwerer als 5 kg sind?', a: ['`SELECT name FROM geschenk WHERE gewicht > 5`', '`SELECT * FROM geschenk`', '`SELECT name WHERE gewicht > 5 FROM geschenk`', '`SELECT gewicht FROM geschenk WHERE name > 5`']},
+    ],
+  ]};
+  V['weihnachten-lk12'] = {suf: '_lk12', zahl: [4, 5, 7], t: {show: 15, arrow: 45, arrow2: 20}, kurs: ['daten', 'datenbank', 'sicherheit', 'automaten', 'netze'], story: FROST,
+   stufe: 'Escape-Spiel gegen Frostbert: In jeder Welt ist ein 🎁 Geschenkpaket versteckt · Fragen aus Datenstrukturen, Datenbanken, Sicherheit, Automaten, Netzen', fragen: [
+    [ // Welt 1 – Datenstrukturen, Backtracking
+      {q: 'Frostbert legt die Geschenke A, B und C nacheinander auf einen Stapel (Stack) und nimmt dann zwei wieder herunter. Welches liegt jetzt oben?', a: ['A', 'B', 'C', 'Der Stapel ist leer']},
+      {q: 'In welcher Reihenfolge liefert die Inorder-Traversierung die Werte eines binären Suchbaums?', a: ['Aufsteigend sortiert', 'Absteigend sortiert', 'Ebene für Ebene', 'In der Reihenfolge des Einfügens']},
+      {q: 'Frostbert sucht mit Backtracking einen Weg durch sein Eislabyrinth. Was tut er in einer Sackgasse?', a: ['Zur letzten Abzweigung zurückgehen und den nächsten Weg probieren', 'Die Suche ganz abbrechen', 'Wieder ganz am Start beginnen', 'Stehen bleiben und warten']},
+    ],
+    [ // Welt 2 – Graphen, SQL
+      {q: 'Vom Nordpol N führt ein Weg nach A (3 km) und einer nach B (7 km), außerdem ein Weg von A nach B (2 km). Welche Länge hat der kürzeste Weg von N nach B, den Dijkstra findet?', a: ['5 km', '7 km', '3 km', '12 km']},
+      {q: 'Welche Datenstruktur verwendet die Breitensuche für die Knoten, die als Nächstes besucht werden?', a: ['Schlange (Queue)', 'Stapel (Stack)', 'Binärer Suchbaum', 'Adjazenzmatrix']},
+      {q: 'Tabelle `wunsch(kind, geschenk)`. Welche Abfrage zählt, wie viele Wünsche jedes Kind hat?', a: ['`SELECT kind, COUNT(*) FROM wunsch GROUP BY kind`', '`SELECT COUNT(*) FROM wunsch`', '`SELECT kind, geschenk FROM wunsch ORDER BY kind`', '`SELECT kind FROM wunsch WHERE COUNT(*) > 1`']},
+    ],
+    [ // Welt 3 – Kryptologie, Automaten
+      {q: 'Frostbert verschlüsselt mit der Caesar-Chiffre, Schlüssel 3 (A → D). Wie lautet der Klartext zu `HLV`?', a: ['EIS', 'KOY', 'HJT', 'SEI']},
+      {q: 'Ein Wichtel will dem Weihnachtsmann heimlich eine Nachricht mit RSA schicken, die Frostbert nicht lesen kann. Mit welchem Schlüssel verschlüsselt der Wichtel?', a: ['Mit dem öffentlichen Schlüssel des Weihnachtsmanns', 'Mit dem privaten Schlüssel des Weihnachtsmanns', 'Mit seinem eigenen privaten Schlüssel', 'Mit Frostberts öffentlichem Schlüssel']},
+      {q: 'Ein endlicher Automat über dem Alphabet {a, b} akzeptiert genau die Wörter, die auf `b` enden. Welches Wort akzeptiert er?', a: ['`aab`', '`aba`', '`bba`', '`ba`']},
+    ],
+  ]};
+  let C = V.weihnachten;   // aktuelle Variante (wird mit dem gewählten Lernbereich gesetzt)
+  const KEY = () => (TEST ? 'ls_paket_test' : 'ls_paket_2026') + C.suf;
+  const T = () => TEST ? T_TEST : C.t;
 
   // ---------- Speicher (nur dieses Gerät) ----------
   // found: Zahl je Welt (1–3) · q: nächste Frage je Welt (reihum) · t: Suchzeit je Welt über alle Runden (für den Pfeil, auch nach dem Sterben)
-  const load = () => { try { return Object.assign({found: {}, q: {}, t: {}}, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return {found: {}, q: {}, t: {}}; } };
-  const save = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
-  if (URLQ.get('paket-reset') === '1') {
-    try { localStorage.removeItem('ls_paket_2026'); localStorage.removeItem('ls_paket_test'); } catch (e) {}
+  const load = () => { try { return Object.assign({found: {}, q: {}, t: {}}, JSON.parse(localStorage.getItem(KEY()) || '{}')); } catch (e) { return {found: {}, q: {}, t: {}}; } };
+  const save = d => { try { localStorage.setItem(KEY(), JSON.stringify(d)); } catch (e) {} };
+  if (URLQ.get('paket-reset') === '1') {   // löscht alle Varianten
+    try { for (const k in V) { localStorage.removeItem('ls_paket_2026' + V[k].suf); localStorage.removeItem('ls_paket_test' + V[k].suf); } } catch (e) {}
     URLQ.delete('paket-reset'); history.replaceState(null, '', location.pathname + (URLQ.toString() ? '?' + URLQ : '') + location.hash);
   }
   const solved = w => load().found[w + 1] !== undefined;
 
-  // ---------- Lernbereich: Fragen wie „Kräfte“, Hefter wie „Kräfte“ ----------
-  if (ON && window.KURS && window.KURS.kraefte) {
-    window.KURS.weihnachten = {stufe: 'Escape-Spiel: In jeder Welt ist ein 🎁 Geschenkpaket versteckt · Fragen wie bei Kräfte', fragen: window.KURS.kraefte.fragen};
+  // ---------- Lernbereiche: Fragen und Hefter der Lernbereiche in kurs (Physik: wie „Kräfte“) ----------
+  if (ON && window.KURS) for (const id in V) {
+    const ks = V[id].kurs; if (!ks.every(k => window.KURS[k])) continue;
+    window.KURS[id] = {stufe: V[id].stufe, fragen: ks.length === 1 ? window.KURS[ks[0]].fragen : [].concat(...ks.map(k => window.KURS[k].fragen))};
     const H = (window.HEFT = window.HEFT || {});
-    Object.defineProperty(H, 'weihnachten', {get: () => H.kraefte || [], enumerable: true});
+    Object.defineProperty(H, id, {get: () => [].concat(...ks.map(k => H[k] || [])), enumerable: true});
   }
-  const active = () => ON && typeof choice !== 'undefined' && choice.area && choice.area.id === 'weihnachten';
+  const active = () => { const v = ON && typeof choice !== 'undefined' && choice.area && V[choice.area.id]; if (v) C = v; return !!v; };
 
   // ---------- Aussehen: Fenster und Knöpfe (groß, für Touch) ----------
   const css = document.createElement('style');
@@ -117,7 +163,7 @@ window.XM = (() => {
   function clock(dt, m) {
     const X = G.xg; if (!X || !(m === 'play' || m === 'quiz' || m === 'pick' || m === 'gift')) return;
     const s0 = Math.floor(X.clock); X.clock += dt;
-    if (!X.done && X.gift && Math.floor(X.clock) !== s0) { const d = load(); d.t[G.world] = Math.round(X.base + X.clock - T.show); save(d); }   // Suchzeit merken
+    if (!X.done && X.gift && Math.floor(X.clock) !== s0) { const d = load(); d.t[G.world] = Math.round(X.base + X.clock - T().show); save(d); }   // Suchzeit merken
   }
   function spot(avoid) {
     const p = G.p, others = [...G.chests, ...G.stations];
@@ -132,19 +178,19 @@ window.XM = (() => {
   }
   function tick() {
     const X = G.xg; if (!X || X.done) return;
-    if (!X.gift) { if (X.clock >= T.show) { X.gift = spot(); X.moved = X.clock; toast('🎁 Irgendwo in dieser Welt ist ein Geschenkpaket versteckt – sucht es!'); SND.play('elite'); } return; }
+    if (!X.gift) { if (X.clock >= T().show) { X.gift = spot(); X.moved = X.clock; toast('🎁 Irgendwo in dieser Welt ist ein Geschenkpaket versteckt – sucht es!'); SND.play('elite'); } return; }
     if (!X.told && arrowOn()) { X.told = true; toast('🎁 Der Pfeil am Rand zeigt euch den Weg zum Paket!'); }
     const p = G.p, g = X.gift; if (Math.hypot(g.x - p.x, g.y - p.y) < 34) open();
   }
   // Pfeil: frühestens nach T.arrow ohne Fund; ist das Paket nach falscher Antwort weggeflogen, erst T.arrow2 nach dem neuen Platz
-  const arrowOn = () => { const X = G.xg; return !!(X && X.gift && X.base + X.clock >= T.arrow && (!X.flew || X.clock - X.moved >= T.arrow2)); };
+  const arrowOn = () => { const X = G.xg; return !!(X && X.gift && X.base + X.clock >= T().arrow && (!X.flew || X.clock - X.moved >= T().arrow2)); };
 
   // ---------- Frage am Paket ----------
   let A = null;
   function open() {
     mode = 'gift'; joy = null; SND.play('station');
     const w = G.world, d = load(); if (d.q[w] === undefined) d.q[w] = Math.floor(Math.random() * 3);
-    const f = FRAGEN[w][d.q[w] % 3]; save(d);
+    const f = C.fragen[w][d.q[w] % 3]; save(d);
     A = {w, f, opts: f.a.map((t, i) => ({t, ok: i === 0})).sort(() => Math.random() - .5), t0: performance.now()};
     document.getElementById('giftInfo').textContent = `${WORLDS[w].icon} Welt ${w + 1} · Beantworte die Frage richtig, dann bekommt ihr eine Zahl. Das Spiel ist so lange angehalten.`;
     document.getElementById('giftQ').innerHTML = fmt(f.q);
@@ -158,10 +204,10 @@ window.XM = (() => {
     d.q[w] = (d.q[w] || 0) + 1;   // nächster Fund in dieser Welt: andere Frage (reihum)
     const res = document.getElementById('giftRes');
     if (o.ok) {
-      d.found[w + 1] = ZAHL[w]; save(d); X.done = true; X.gift = null; SND.play('right');
+      d.found[w + 1] = C.zahl[w]; save(d); X.done = true; X.gift = null; SND.play('right');
       if (G.wt > WORLD_T - 12) G.wt = WORLD_T - 12;   // Endboss kommt erst ein paar Sekunden später, mit Warnung
       res.className = 'ok'; document.getElementById('giftH').textContent = '🎉 Richtig!';
-      document.getElementById('giftTxt').innerHTML = `<p class="zahl">🎁 Zahl aus Welt ${w + 1}: ${ZAHL[w]} – schreibt sie auf!</p><p>Addiert die Zahlen aller drei Welten.</p>`;
+      document.getElementById('giftTxt').innerHTML = `<p class="zahl">🎁 Zahl aus Welt ${w + 1}: ${C.zahl[w]} – schreibt sie auf!</p><p>Addiert die Zahlen aller drei Welten.</p>`;
       document.getElementById('giftGo').textContent = '▶ Weiterspielen';
     } else {
       save(d); SND.play('wrong'); X.gift = spot(X.gift); X.moved = X.clock; X.flew = true;
@@ -172,7 +218,7 @@ window.XM = (() => {
     document.getElementById('giftAsk').style.display = 'none'; res.style.display = 'block';
   }
 
-  // ---------- Pfeil zum Paket (nach 3 Minuten ohne Fund) ----------
+  // ---------- Pfeil zum Paket (nach T.arrow Suchzeit ohne Fund) ----------
   function draw(c) {
     if (!arrowOn()) return;
     const g = G.xg.gift, p = G.p, s = R3.toScreen(g.x, g.y, 30), t = performance.now() / 1000;
@@ -204,7 +250,7 @@ window.XM = (() => {
     if (!active()) { box.classList.remove('on'); box.innerHTML = ''; return false; }
     if (choice.world === undefined) { const i = [0, 1, 2].find(w => !solved(w)); choice.world = i === undefined ? 0 : i; }
     box.classList.add('on');
-    box.innerHTML = `${foundHtml()}<br>🎄 In jeder Welt ist ein <b>Geschenkpaket</b> versteckt. Es taucht nach etwa 30 Sekunden irgendwo auf – lauft hinein und beantwortet die Frage. Wählt unten, in welcher Welt ihr startet.`
+    box.innerHTML = `${foundHtml()}<br>${C.story || ''}🎄 In jeder Welt ist ein <b>Geschenkpaket</b> versteckt. Es taucht nach etwa ${C.t.show} Sekunden irgendwo auf – lauft hinein und beantwortet die Frage. Wählt unten, in welcher Welt ihr startet.`
       + (TEST ? `<br>🧪 <b>Testmodus</b> (kurze Zeiten, eigener Speicher) <button class="mini" id="xmasReset">Pakete zurücksetzen</button>` : '');
     const rb = document.getElementById('xmasReset'); if (rb) rb.onclick = () => { save({found: {}, q: {}, t: {}}); choice.world = undefined; menu(); };
     document.getElementById('mapHead').textContent = '🎄 Startwelt wählen – danach geht es wie gewohnt weiter';
@@ -214,5 +260,5 @@ window.XM = (() => {
     return true;
   }
 
-  return {on: ON, test: TEST, area: TEST ? 'weihnachten' : null, begin, worldStart, hold, wait, calm, clock, tick, draw, menu, foundHtml, _fragen: FRAGEN, _t: T};
+  return {on: ON, test: TEST, area: TEST ? 'weihnachten' : null, begin, worldStart, hold, wait, calm, clock, tick, draw, menu, foundHtml, _v: V, _t: T};
 })();

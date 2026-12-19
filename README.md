@@ -8,14 +8,15 @@ Ein kleines Survivor-Spiel für den Informatikunterricht: Gegnerwellen überlebe
 
 **Fächer:** Informatik (Kl. 8: Algorithmen-Einstieg, Link [?fach=informatik8](https://lern-survivor.de/?fach=informatik8); LK 11/12), Physik (Kl. 7, Kräfte) und Deutsch (LK 11/12, Lyrik). Link nur für ein Fach: [lern-survivor.de/?fach=physik](https://lern-survivor.de/?fach=physik) bzw. [lern-survivor.de/?fach=deutsch](https://lern-survivor.de/?fach=deutsch) – dann gibt es keine Fachauswahl. Neues Fach: in `kurs.js` eintragen, Fragen in `kurs/<id>.js`, Hefter in `heft/<id>.js`. Formeln schreibt man als `$F_G = m · g$`, Brüche als `{{Zähler|Nenner}}`, Gedichtverse als `~~Vers 1\nVers 2~~`.
 
-## 🎄 Weihnachtsspezial (Physik Kl. 7, Dezember 2026)
+## 🎄 Weihnachtsspezial (Physik Kl. 7 und Informatik LK 11/12, Dezember 2026)
 
 Escape-Spiel: Im Lernbereich **Weihnachtsspezial** (Physik) ist in jeder Welt ein 🎁 Geschenkpaket versteckt. Es erscheint etwa 30 s nach Weltstart weit weg vom Spieler; nach 3 Minuten ohne Fund zeigt ein Pfeil am Bildschirmrand den Weg. Hineinlaufen → Spiel hält an → Frage. Richtig = Zahl der Welt, falsch = das Paket fliegt woanders hin, beim nächsten Fund kommt eine andere Frage. Die Startwelt ist wählbar, der Endboss wartet, bis das Paket der Welt gefunden ist. Gefundene Zahlen stehen im Menü (nur dieses Gerät).
 
 - sichtbar vom 15.12.2026 bis 6.1.2027, sonst ändert sich nichts; Link: `?bereich=weihnachten`
+- Informatik: **Weihnachtsspezial LK 11** (`?bereich=weihnachten-lk11`, Zahlen 1, 2, 3) und **LK 12** (`?bereich=weihnachten-lk12`, Zahlen 4, 5, 7) – Escape-Spiel gegen den Schneemann Frostbert, der den Weihnachtsmann eingesperrt hat; Paket nach 15 s, Pfeil nach 45 s (eine Gruppe braucht 5–8 Minuten), eigener Speicher je Kurs
 - Test jederzeit: `?paket-test=1` (kurze Zeiten, eigener Speicher, Knopf „Pakete zurücksetzen“)
 - Zahlen auf einem Gerät löschen: `?paket-reset=1`
-- alles in [`weihnachten.js`](weihnachten.js) (Fragen, Zahlen, Zeiten)
+- alles in [`weihnachten.js`](weihnachten.js) (Fragen, Zahlen, Zeiten je Variante)
 
 ## Lernbereiche
 

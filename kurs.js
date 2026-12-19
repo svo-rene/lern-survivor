@@ -21,6 +21,8 @@ window.FAECHER = [
 ];
 // Reihenfolge wie im Kurs: Grundlagen → Algorithmen → Datenstrukturen → Kl. 11 → Kl. 12
 window.LERNBEREICHE = [
+  {id: 'weihnachten-lk11', fach: 'informatik', icon: '🎄', name: 'Weihnachtsspezial LK 11'},   // nur im Dezember 2026 (oder mit ?paket-test=1), siehe weihnachten.js
+  {id: 'weihnachten-lk12', fach: 'informatik', icon: '🎄', name: 'Weihnachtsspezial LK 12'},
   {id: 'python',     fach: 'informatik', icon: '🐍', name: 'Python-Grundlagen'},
   {id: 'algo',       fach: 'informatik', icon: '📊', name: 'Algorithmen & Komplexität'},
   {id: 'rekursion',  fach: 'informatik', icon: '🔁', name: 'Rekursion'},
