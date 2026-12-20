@@ -6,8 +6,6 @@
    p: [['Sie sagte: „Ich komme morgen nicht.“', 'direkte Rede'], ['Sie sagte, sie komme morgen nicht.', 'indirekte Rede'],
        ['Morgen schon wieder dieser Termin? Sie würde nicht hingehen, auf keinen Fall.', 'erlebte Rede'], ['Ich geh da nicht hin. Nie. Warum auch?', 'innerer Monolog']],
    e: 'Indirekte Rede steht häufig im Konjunktiv I. Erlebte Rede: Gedanken ohne Begleitsatz, 3. Person, Erzähltempus. Innerer Monolog: Ich-Form, Präsens, oft Satzfragmente.', src: 'Zusatzfrage · Deutsch Kl. 10 Epik'},
-  {d: 3, m: true, t: '6 Darbietungsformen der Rede', typ: 'eingabe', ph: 'Fachbegriff', q: '„Er starrte auf den Brief. War das wirklich alles gewesen? Morgen würde er ihr schreiben, ganz bestimmt.“ – Welche Darbietungsform liegt im zweiten und dritten Satz vor?',
-   l: ['erlebte Rede', 'die erlebte Rede'], e: 'Die Gedanken der Figur stehen ohne Begleitsatz (kein „dachte er“), in der 3. Person und im Erzähltempus (Präteritum) – typisch für erlebte Rede.', src: 'Zusatzfrage · Deutsch Kl. 10 Epik'},
   {d: 3, t: '5 Zeitgestaltung', typ: 'paare', q: 'Ordne jedem Textausschnitt die Zeitgestaltung zu.',
    p: [['Die nächsten zehn Jahre vergingen ohne besondere Ereignisse.', 'Zeitraffung'], ['„Wo warst du?“, fragte sie. „Draußen“, sagte er.', 'Zeitdeckung'],
        ['Der Ball flog. In dieser Sekunde dachte sie an alles: an das Training, an den Vater, an die Niederlage im letzten Jahr …', 'Zeitdehnung']],
@@ -33,5 +31,5 @@
    e: 'Beobachtung + Beleg + Wirkung im Kontext. Deutungen formuliert man als begründete Möglichkeiten.', src: 'Zusatzfrage · Deutsch Kl. 10 Epik'},
   {d: 3, t: '8 Wirkung der Stilmittel', typ: 'mehr', k: 2, q: '„Ich. Allein. Wieder.“ – Welche Wirkungen lassen sich mit der Ellipse begründen?',
    a: ['Die abgehackten Wörter können innere Unruhe zeigen.', 'Die Verkürzung betont jedes einzelne Wort.', 'Die Ellipse macht den Satz besonders ausführlich und ruhig.', 'Sie zeigt sicher, dass der Erzähler der Autor ist.'],
-   e: 'Wirkungen immer am Kontext begründen: Auslassungen verdichten und können Aufregung oder Einsamkeit spürbar machen.', src: 'Zusatzfrage · Deutsch Kl. 10 Epik'},
+   e: 'Wirkungen immer am Kontext begründen: Auslassungen verdichten und können Aufregung oder Einsamkeit spürbar machen.', src: 'Zusatzfrage · Deutsch Kl. 10 Epik'}
 );

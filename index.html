@@ -1237,6 +1237,8 @@ const qMedia = f => (f.plot||f.svg||f.img) ? mediaHtml({plot:f.plot, svg:f.svg, 
 const ansHtml = t => typeof t==='object' ? mediaHtml(t) : fmt(t);
 FT.init({fmt, ansHtml});
 let Q=null;
+// 👑 Meisterfrage – zurzeit AUS (MASTER_ON=false), weil sie die Balance stark verschiebt. Fragen mit m: true bleiben markiert.
+const MASTER_ON = false;
 // 👑 Meisterfrage: einmal je Runde, irgendwann zwischen Minute 1 und 4, an der nächsten Kiste oder Lernstation.
 // Es kommt die schwerste Frage des Lernbereichs (m: true, sonst Stufe 3 mit dem meisten Text). Richtig = ein Teil sofort auf MAX.
 function masterQuestion(){
@@ -1248,7 +1250,7 @@ function masterQuestion(){
 }
 function openQuiz(){
   mode='quiz'; joy=null;
-  const master = !G.masterDone && !G.rerollQ && G.t>=G.masterAt && (G.chestMode||G.stationMode) ? masterQuestion() : null;
+  const master = MASTER_ON && !G.masterDone && !G.rerollQ && G.t>=G.masterAt && (G.chestMode||G.stationMode) ? masterQuestion() : null;
   const {f,again} = master ? {f:master, again:false} : pickQuestion();
   if(master) G.masterDone=true;
   // Erst lesen: Antworten erscheinen nach einer Lesezeit (je nach Textlänge, Code länger) – erst dann läuft der Bonus-Balken

@@ -6,14 +6,6 @@
    p: [['prozedural', 'Anweisungen und Prozeduren ändern Schritt für Schritt den Zustand'], ['objektorientiert', 'Objekte mit Zustand und Methoden schicken sich Botschaften'],
        ['funktional', 'Funktionen ohne Seiteneffekte werden kombiniert'], ['logisch', 'Fakten und Regeln beschreiben, was gilt']],
    e: 'Prozedural und objektorientiert sind imperativ (wie?), funktional und logisch deklarativ (was?).', src: 'Zusatzfrage · OOP 4.1'},
-  {d: 3, t: '4.4 Attribute im Detail', typ: 'eingabe', ph: 'Ausgabe', q: 'Was gibt das Programm aus?\n`class Zaehler:\n    anzahl = 0\n    def __init__(self):\n        Zaehler.anzahl += 1\n\na = Zaehler()\nb = Zaehler()\nc = Zaehler()\nprint(Zaehler.anzahl, a.anzahl)`',
-   l: ['3 3'], e: '`anzahl` ist ein Klassenattribut – es gibt es nur einmal. Jeder Konstruktoraufruf erhöht es, und auch über `a` liest man denselben Wert 3.', src: 'Zusatzfrage · OOP 4.4'},
-  {d: 3, m: true, t: '4.11 Botschaften und Polymorphie', typ: 'eingabe', ph: 'Ausgabe',
-   q: 'Was gibt das Programm aus?\n`class Tier:\n    def laut(self):\n        return "..."\n    def sprich(self):\n        return self.laut() * 2\n\nclass Hund(Tier):\n    def laut(self):\n        return "Wuff"\n\nprint(Hund().sprich())`',
-   l: ['WuffWuff'], e: '`sprich` ist in Tier definiert, ruft aber `self.laut()` auf. `self` ist ein Hund, also gilt die überschriebene Methode: "Wuff" * 2 = "WuffWuff" – Polymorphie.', src: 'Zusatzfrage · OOP 4.10/4.11'},
-  {d: 3, t: '4.10 Vererbung', typ: 'eingabe', ph: 'Ausgabe',
-   q: 'Was gibt das Programm aus?\n`class Konto:\n    def __init__(self, stand):\n        self.stand = stand\n\nclass Sparkonto(Konto):\n    def __init__(self, stand, zins):\n        super().__init__(stand)\n        self.zins = zins\n\ns = Sparkonto(200, 3)\nprint(s.stand + s.zins)`',
-   l: ['203'], e: '`super().__init__(stand)` ruft den Konstruktor der Oberklasse auf und legt `stand` an. Danach ergänzt Sparkonto `zins`: 200 + 3 = 203.', src: 'Zusatzfrage · OOP 4.10'},
   {d: 3, t: '4.6 Kapselung, Sichtbarkeit und kontrollierter Zugriff', typ: 'mehr', k: 3, q: 'Welche Aussagen über Kapselung in Python stimmen?',
    a: ['`_name` bedeutet „geschützt“, ist aber nur eine Konvention.', '`__name` gilt als privat; Python ändert dafür intern den Namen.', 'Eine Setter-Methode kann ungültige Werte abweisen.',
        'Mit `__name` ist das Attribut technisch völlig unerreichbar.', 'In UML steht + für privat und - für öffentlich.'],
@@ -33,5 +25,5 @@
    e: 'Im Wasserfallmodell laufen die Phasen nacheinander, getestet wird erst am Ende – Rücksprünge sind teuer.', src: 'Zusatzfrage · OOP 5.2'},
   {d: 2, t: '5.4 Versionsverwaltung – Git im Team', typ: 'reihe', q: 'Bringe die Git-Befehle für eine Änderung im Team in eine sinnvolle Reihenfolge.',
    a: ['git pull', 'Datei bearbeiten', 'git add datei.py', 'git commit -m "…"', 'git push'],
-   e: 'Erst den neuesten Stand holen, dann ändern, vormerken (Staging), lokal festschreiben und zum Schluss hochladen.', src: 'Zusatzfrage · OOP 5.4'},
+   e: 'Erst den neuesten Stand holen, dann ändern, vormerken (Staging), lokal festschreiben und zum Schluss hochladen.', src: 'Zusatzfrage · OOP 5.4'}
 );

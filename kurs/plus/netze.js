@@ -1,15 +1,6 @@
 'use strict';
 // Zusatzfragen Rechnernetze: anspruchsvoller, neue Frageformen. Inhalt wie kurs/netze.js und heft/netze.js.
 (window.KURS && window.KURS.netze) && window.KURS.netze.fragen.push(
-  {d: 3, t: '7.6 Subnetting, CIDR, VLSM, VLANs', typ: 'eingabe', ph: 'Netzadresse', q: 'Wie lautet die Netzadresse von 192.168.10.77/26?',
-   l: ['192.168.10.64'], e: '/26 → Maske 255.255.255.192, Blockgröße 64. 77 liegt im Block 64 bis 127, also Netzadresse 192.168.10.64.', src: 'Zusatzfrage · Netze 7.6'},
-  {d: 3, t: '7.6 Subnetting, CIDR, VLSM, VLANs', typ: 'eingabe', ph: 'Broadcast-Adresse', q: 'Wie lautet die Broadcast-Adresse von 192.168.10.77/26?',
-   l: ['192.168.10.127'], e: 'Alle 6 Hostbits auf 1: 64 + 63 = 127 → 192.168.10.127.', src: 'Zusatzfrage · Netze 7.6'},
-  {d: 3, m: true, t: '7.6 Subnetting, CIDR, VLSM, VLANs', typ: 'eingabe', num: true, ph: 'Präfixlänge',
-   q: 'Ein Subnetz braucht Adressen für 50 Geräte und das Gateway. Welche Präfixlänge ist die größte, die gerade noch reicht? (Zahl ohne /)', l: ['26'],
-   e: 'Bedarf 50 + 1 = 51, dazu Netz- und Broadcast-Adresse → mindestens 53 Adressen. 2⁵ = 32 reicht nicht, 2⁶ = 64 schon: 6 Hostbits → /26.', src: 'Zusatzfrage · Netze 7.6'},
-  {d: 2, t: '7.6 Subnetting, CIDR, VLSM, VLANs', typ: 'eingabe', num: true, ph: 'Anzahl', q: 'Wie viele Hosts kann man in einem /27-Netz adressieren?', l: ['30'],
-   e: '32 − 27 = 5 Hostbits → 2⁵ = 32 Adressen, minus Netz- und Broadcast-Adresse = 30.', src: 'Zusatzfrage · Netze 7.6'},
   {d: 2, t: '7.7 DHCP', typ: 'reihe', q: 'Bringe die DHCP-Nachrichten (DORA) in die richtige Reihenfolge.',
    a: ['Discover', 'Offer', 'Request', 'Acknowledgement'],
    e: 'Der Client sucht per Broadcast (Discover), Server bieten an (Offer), der Client wählt per Broadcast (Request), der Server bestätigt (Acknowledgement).', src: 'Zusatzfrage · Netze 7.7'},
@@ -28,5 +19,5 @@
   {d: 2, t: '7.8 DNS', typ: 'mehr', k: 2, q: 'Welche Aussagen über DNS stimmen?',
    a: ['DNS übersetzt Domainnamen in IP-Adressen.', 'Antworten werden für eine gewisse Zeit zwischengespeichert (Cache).',
        'DNS vergibt die IP-Adressen an die Rechner im Netz.', 'Ohne DNS ist ein Server auch über seine IP-Adresse nicht erreichbar.'],
-   e: 'Adressen vergibt DHCP, nicht DNS. Über die IP-Adresse erreicht man einen Server auch ohne Namensauflösung.', src: 'Zusatzfrage · Netze 7.8'},
+   e: 'Adressen vergibt DHCP, nicht DNS. Über die IP-Adresse erreicht man einen Server auch ohne Namensauflösung.', src: 'Zusatzfrage · Netze 7.8'}
 );
