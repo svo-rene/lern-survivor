@@ -228,6 +228,8 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
 .gr:nth-child(odd){background:#ffffff06}
 .gr .gi{font-size:17px;text-align:center}
 .gr .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr.mq{grid-template-columns:24px 1fr;background:#e4ff5a14;border:1px solid #e4ff5a40;margin-bottom:8px}
+.gr.mq .gn{white-space:normal}
 .gr .gb{height:6px;border-radius:99px;background:#2a3150;overflow:hidden}
 .gr .gb i{display:block;height:100%;background:var(--sky);border-radius:99px}
 .gr .gl{font:700 12px var(--f-mono);text-align:right;color:var(--mut)}
@@ -602,7 +604,7 @@ function newGame(){
   const p = {x:0,y:0,r:14,hp:120,maxHp:120,regen:.5,speed:170,magnet:95,dmg:1,rate:1,count:0,size:1,crit:.05,luck:0,armor:0,
     w:{}, books:{}, items:{}, master:{}, goldMul:1, xpMul:1, revive:0, lifesteal:0, thorns:0, castN:0, face:1, dx:1, dy:0, hurtT:0};
   G = {p, t:0, st:0, en:[], shots:[], slashes:[], meteors:[], pools:[], gold:0, chests:[], stations:[], loot:[], eliteT:35, opened:0, know:0, chestMode:false, stationMode:false, stUsed:0, stLast:0, goldMsgT:0, fx:[], gems:[], bolts:[], level:1, xp:0, need:xpNeed(1), pending:0, kills:0,
-       spawnAcc:0, world:0, wt:0, bossOn:false, nextWorldT:0, streak:0, best:0, diff:1, recent:[], asked:new Set(), review:[], hist:[], wrongs:[], lastLuck:0, rrOk:0, lastOk:false, lastReroll:false, rerollQ:false, nums:[], dmgBy:{}, hurtGlow:0, luT:0, lastHit:'', eshots:[], won:false, winT:0, banish:2, banned:new Set(), masterAt:70+Math.random()*170, masterDone:false, masterWin:false};
+       spawnAcc:0, world:0, wt:0, bossOn:false, nextWorldT:0, streak:0, best:0, diff:1, recent:[], asked:new Set(), review:[], hist:[], wrongs:[], lastLuck:0, rrOk:0, lastOk:false, lastReroll:false, rerollQ:false, nums:[], dmgBy:{}, hurtGlow:0, luT:0, lastHit:'', eshots:[], won:false, winT:0, banish:2, banned:new Set(), masterReadyT:null, masterDone:false, masterWin:false};
   const C=choice.cls; G.cls=C; p.maxHp=p.hp=C.hp; p.speed*=C.spd; R3.setLook(C.robe, C.hat); R3.setHero(C.id);
   addWeapon(C.weapon); R3.setWorld(0); setupWorld(); SND.music(0);
   G.gold=prog.startGold||0; prog.startGold=0; saveProg();
@@ -982,7 +984,7 @@ function update(dt){
   // Level-up-Moment: kurz Zeitlupe und „LEVEL UP!“, dann erst die Frage
   if(G.quizCD>0) G.quizCD-=dt;
   if(G.luT>0){ G.luT-=dt; dt*=.3; }
-  const p=G.p, xw=G.xmas&&XM.wait(); G.t+=dt; if(!G.bossOn&&!(G.xmas&&XM.calm())) G.st+=dt;   // 🎄 xw: Endboss wartet aufs Paket, XM.calm: solange nicht schwerer   // G.st = Schwierigkeitszeit: steht während der Bosskämpfe still, sonst würden lange Bosskämpfe die nächste Welt schwerer machen
+  const p=G.p, xw=G.xmas&&XM.wait(); G.t+=dt; masterTick(); if(!G.bossOn&&!(G.xmas&&XM.calm())) G.st+=dt;   // 🎄 xw: Endboss wartet aufs Paket, XM.calm: solange nicht schwerer   // G.st = Schwierigkeitszeit: steht während der Bosskämpfe still, sonst würden lange Bosskämpfe die nächste Welt schwerer machen
   let mx=(kbDown('right')?1:0)-(kbDown('left')?1:0), my=(kbDown('down')?1:0)-(kbDown('up')?1:0);
   if(joy){ const dx=joy.x-joy.ox, dy=joy.y-joy.oy, l=Math.hypot(dx,dy); if(l>6){ mx=dx/Math.max(l,45); my=dy/Math.max(l,45); } }
   const l=Math.hypot(mx,my); if(l>1){mx/=l;my/=l;}
@@ -1281,10 +1283,24 @@ const qMedia = f => (f.plot||f.svg||f.img) ? mediaHtml({plot:f.plot, svg:f.svg, 
 const ansHtml = t => typeof t==='object' ? mediaHtml(t) : fmt(t);
 FT.init({fmt, ansHtml});
 let Q=null;
-// 👑 Meisterfrage – zurzeit AUS (MASTER_ON=false), weil sie die Balance stark verschiebt. Fragen mit m: true bleiben markiert.
-const MASTER_ON = false;
-// 👑 Meisterfrage: einmal je Runde, irgendwann zwischen Minute 1 und 4, an der nächsten Kiste oder Lernstation.
-// Es kommt die schwerste Frage des Lernbereichs (m: true, sonst Stufe 3 mit dem meisten Text). Richtig = ein Teil sofort auf MAX.
+// 👑 Meisterfrage: einmal je Runde. Sie wird erst freigeschaltet, wenn deine Ausrüstung im Schnitt weit genug ausgebaut ist
+// (mindestens MASTER_MIN_PARTS Teile, Ø Ausbau ≥ MASTER_AVG), und kommt danach nach einer zufälligen Wartezeit (MASTER_DELAY)
+// an der nächsten Kiste oder Lernstation. Es kommt die schwerste Frage des Lernbereichs (m: true, sonst Stufe 3 mit dem meisten Text).
+// Richtig = ein Teil deiner Wahl sofort auf MAX.
+const MASTER_ON = true;
+const MASTER_MIN_PARTS = 3;      // Waffen + Bücher + Gegenstände zusammen
+const MASTER_AVG = .5;           // Ø Ausbau: Mittelwert aus Stufe/Höchststufe aller Teile (Waffe 6/12 = 50 %)
+const MASTER_DELAY = [20, 90];   // Sekunden Spielzeit nach dem Freischalten, zufällig je Runde
+// Ausbau der Ausrüstung: n Teile, avg = Mittelwert von Stufe/Höchststufe
+function masterProg(){
+  const p=G.p, r=[...Object.values(p.w).map(w=>w.lvl/MAX_WEP_LVL), ...Object.values(p.books).map(l=>l/MAX_BOOK_LVL), ...Object.values(p.items).map(l=>l/MAX_ITEM_LVL)];
+  return {n:r.length, avg:r.length?r.reduce((a,b)=>a+b,0)/r.length:0};
+}
+// je Bild: Schwelle erreicht → Zeitpunkt würfeln (nur einmal)
+function masterTick(){
+  if(!MASTER_ON || G.masterDone || G.masterReadyT!==null) return;
+  const m=masterProg(); if(m.n>=MASTER_MIN_PARTS && m.avg>=MASTER_AVG) G.masterReadyT=G.t+MASTER_DELAY[0]+Math.random()*(MASTER_DELAY[1]-MASTER_DELAY[0]);
+}
 function masterQuestion(){
   const F=choice.area.fragen, L=focusActive()&&choice.fmode==='nur'?F.filter(inFocus):F;
   let pool=L.filter(f=>f.m&&!G.asked.has(f)); if(!pool.length) pool=L.filter(f=>f.m);
@@ -1294,7 +1310,7 @@ function masterQuestion(){
 }
 function openQuiz(){
   mode='quiz'; joy=null;
-  const master = MASTER_ON && !G.masterDone && !G.rerollQ && G.t>=G.masterAt && (G.chestMode||G.stationMode) ? masterQuestion() : null;
+  const master = MASTER_ON && !G.masterDone && !G.rerollQ && G.masterReadyT!==null && G.t>=G.masterReadyT && (G.chestMode||G.stationMode) ? masterQuestion() : null;
   const {f,again} = master ? {f:master, again:false} : pickQuestion();
   if(master) G.masterDone=true;
   // Erst lesen: Antworten erscheinen nach einer Lesezeit (je nach Textlänge, Code länger) – erst dann läuft der Bonus-Balken
@@ -1393,7 +1409,9 @@ function gearHtml(){
     const u=UPS.find(x=>x.id===E.book), bl=p.books[E.book]||0, ok=c=>c?'y':'n';
     return `<span class="evo">⭐ Superwaffe ${E.icon}: <span class="${ok(w.lvl>=EVO_WEP)}">Waffe ${Math.min(w.lvl,EVO_WEP)}/${EVO_WEP}</span> · <span class="${ok(bl>=EVO_BOOK)}">${u.icon} ${Math.min(bl,EVO_BOOK)}/${EVO_BOOK}</span> · <span class="${ok(G.streak>=EVO_STREAK)}">🔥 ${Math.min(G.streak,EVO_STREAK)}/${EVO_STREAK}</span></span>`; };
   const W_=Object.entries(p.w), B=Object.entries(p.books), It=Object.entries(p.items), M=Object.entries(p.master);
-  return `<div class="gear">`+
+  const mp=masterProg(), mTxt=!MASTER_ON?'':G.masterDone?'erledigt in dieser Runde':G.masterReadyT!==null?'freigeschaltet – kommt bald an einer 📦 Kiste oder 🏛️ Lernstation'
+    :`Ø Ausbau <b>${Math.round(mp.avg*100)} %</b> von ${Math.round(MASTER_AVG*100)} %`+(mp.n<MASTER_MIN_PARTS?` · Teile ${mp.n}/${MASTER_MIN_PARTS}`:'');
+  return `<div class="gear">`+(mTxt?`<div class="gr mq"><span class="gi">👑</span><span class="gn">Meisterfrage: ${mTxt}</span></div>`:'')+
     `<div class="gear-g"><h4>⚔️ Waffen <b>${W_.length}/${SLOTS}</b></h4>`+W_.map(([id,w])=>{ const I=wInfo(id,w); return row(I.icon, I.name, w.lvl, MAX_WEP_LVL, evoTxt(id)); }).join('')+free(SLOTS-W_.length,'Waffenplätze')+`</div>`+
     `<div class="gear-g"><h4>📚 Bücher <b>${B.length}/${SLOTS}</b></h4>`+B.map(([id,l])=>{ const u=UPS.find(x=>x.id===id); return row(u.icon, u.name, l, MAX_BOOK_LVL); }).join('')+free(SLOTS-B.length,'Buchplätze')+`</div>`+
     `<div class="gear-g"><h4>🎒 Gegenstände <b>${It.length}/${SLOTS}</b></h4>`+It.map(([id,l])=>{ const u=ITEMS.find(x=>x.id===id); return row(u.icon, u.name, l, MAX_ITEM_LVL); }).join('')+free(SLOTS-It.length,'Plätze (aus 📦 Kisten)')+`</div>`+
