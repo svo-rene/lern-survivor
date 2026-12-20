@@ -2,7 +2,7 @@
 // Die Spiellogik rechnet weiter flach: Spiel-x → 3D-X, Spiel-y → 3D-Z, Einheiten = Pixel.
 'use strict';
 const R3 = (() => {
-  const slashPool = [], slashGeo = {}, stations = []; let shield, gift;
+  const slashPool = [], slashGeo = {}, stations = []; let shield, gift, masterMark;
   let heroRing, hemi, worldNow = 0, ren, scene, cam, ground, player, robeMat, hatMat, aura, bolts, lastW = 0, lastH = 0, treeKey = '';
   const I = {};                       // Instanced Meshes
   const DPR = {max: 2, cur: 2, avg: 16, last: 0, calm: 0};   // adaptive Auflösung (siehe render)
@@ -10,6 +10,8 @@ const R3 = (() => {
 
   const lam = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({color: c, flatShading: true}, extra));
   const basic = (c, extra) => new THREE.MeshBasicMaterial(Object.assign({color: c}, extra));
+  // Gold-Variante eines Materials (Meisterfrage): Textur bleibt, wird golden eingefärbt und leuchtet leicht
+  const goldOf = m => lam('#ffd23f', {emissive: '#8a5600', map: (m && m.map) || null, flatShading: false});
   // Instanzen: frustumCulled bleibt aus (three.js prüft nur die Kugel des ganzen Meshes) – stattdessen prüfen wir jede Instanz selbst gegen den Sichtbereich (VIEW).
   // max = Kapazität; put/col schreiben nie darüber hinaus, done begrenzt die Anzahl (früher konnte zu viel Inhalt über den Puffer laufen)
   function inst(name, geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.userData.max = n; scene.add(m); I[name] = m; return m; }
@@ -182,6 +184,12 @@ const R3 = (() => {
       g.userData.beam = add(new THREE.CylinderGeometry(14, 14, 420, 12, 1, true), basic('#7dd3fc', {transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide}), 230);
       g.visible = false; scene.add(g); stations.push(g);
     }
+    // 👑 Markierung der Meisterfrage: goldener Bodenring und schwebende Krone über der Kiste bzw. Lernstation (keine weithin sichtbare Säule – man soll sie suchen)
+    { masterMark = new THREE.Group(); const add = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; masterMark.add(m); return m; };
+      masterMark.userData.ring = add(new THREE.RingGeometry(34, 42, 40).rotateX(-Math.PI / 2), basic('#fbbf24', {transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide}), 2);
+      masterMark.userData.crown = add(new THREE.OctahedronGeometry(10, 0), lam('#fcd34d', {emissive: '#b45309'}), 90);
+      const ch = masterMark.userData.chest = add(new THREE.BoxGeometry(34, 22, 24).translate(0, 11, 0), goldOf(null), 0); ch.rotation.y = .3;
+      masterMark.visible = false; scene.add(masterMark); }
     // 🎄 Geschenkpaket (Weihnachtsspezial, weihnachten.js): roter Würfel, goldenes Band, Schleife – klein, man muss es suchen
     { gift = new THREE.Group(); const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); gift.add(m); return m; };
       const red = lam('#dc2626', {emissive: '#450a0a'}), gold = lam('#fbbf24', {emissive: '#6b4204'});
@@ -322,7 +330,7 @@ const R3 = (() => {
     await Promise.all(Object.keys(LOOT_FILE).map(async k => { const m = await loadGlb('modelle/' + LOOT_FILE[k] + '.glb'); if (!m) return; m.geo.scale(26, 26, 26); I['l_' + k].geometry = m.geo; I['l_' + k].material = m.mat; }));
     const owl = await loadGlb('modelle/begleiter.glb'); if (owl) { owl.geo.scale(26, 26, 26); owl.geo.translate(0, -13, 0); I.owl.geometry = owl.geo; I.owl.material = owl.mat; }
     const st = await loadGlb('modelle/lernstation.glb');
-    if (st) { st.geo.scale(80, 80, 80); stationModel = st; stations.forEach(g => { g.children.forEach(c => { if (c !== g.userData.beam) c.visible = false; }); const m = new THREE.Mesh(st.geo, st.mat); g.add(m); }); }
+    if (st) { st.geo.scale(80, 80, 80); stationModel = st; stations.forEach(g => { g.children.forEach(c => { if (c !== g.userData.beam) c.visible = false; }); const m = new THREE.Mesh(st.geo, st.mat); g.add(m); g.userData.model = m; }); stations.goldMat = goldOf(st.mat); }
     for (const kind of Object.keys(MARK_H)) {
       const m = await loadGlb('modelle/' + kind + '.glb'); if (!m) continue; m.geo.scale(MARK_H[kind], MARK_H[kind], MARK_H[kind]);
       for (const k of MARKS) if (k.kind === kind) { const o = new THREE.Mesh(m.geo, m.mat); o.position.set(k.x, ht(k.x, k.z), k.z); o.rotation.y = k.ry; scene.add(o); }
@@ -338,6 +346,7 @@ const R3 = (() => {
       if (kiste) {   // Kiste: Breite 36 wie die alte Truhe, Deckel und Band entfallen
         const bb = kiste.geo.boundingBox, w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) || 1;
         kiste.geo.scale(40 / w, 40 / w, 40 / w); I.chest.geometry.dispose(); I.chest.geometry = kiste.geo; I.chest.material = kiste.mat; MOD.kiste = kiste;
+        const gch = masterMark.userData.chest; gch.geometry = kiste.geo; gch.material = goldOf(kiste.mat);
       }
       await Promise.all(Object.keys(FOE_K).map(async k => {
         const m = await loadGlb('modelle/' + k + '.glb'); if (!m) return;
@@ -559,13 +568,19 @@ const R3 = (() => {
       put(I.gem, ng, g.x, 8 + Math.sin(t * 4 + g.x) * 2, g.y, 1, 1, 1, t * 2 + g.y); col(I.gem, ng++, g.heal ? '#4ade80' : g.v >= 4 ? '#a78bfa' : '#22d3ee');
     }
     done(I.gem, ng); done(I.coin, nc);
-    let nk = 0; for (const c of G.chests) { if (!inView(c.x, c.y, 40)) continue; for (const k of MOD.kiste ? ['chest'] : ['chest', 'lid', 'band']) put(I[k], nk, c.x, 0, c.y, 1, 1, 1, .3); put(I.shadow, sh++, c.x, .5, c.y, 24); nk++; }
+    let nk = 0; for (const c of G.chests) { if (c.master || !inView(c.x, c.y, 40)) continue;   // goldene Kiste: eigenes Modell in masterMark
+      for (const k of MOD.kiste ? ['chest'] : ['chest', 'lid', 'band']) put(I[k], nk, c.x, 0, c.y, 1, 1, 1, .3); put(I.shadow, sh++, c.x, .5, c.y, 24); nk++; }
     for (const k of ['chest', 'lid', 'band']) done(I[k], MOD.kiste && k !== 'chest' ? 0 : nk);
 
     const gf = G.xg && G.xg.gift; gift.visible = !!gf;
     if (gf) { gift.position.set(gf.x, ht(gf.x, gf.y) + Math.abs(Math.sin(t * 2.4)) * 3, gf.y); gift.rotation.y = t * .7; put(I.shadow, sh++, gf.x, .5, gf.y, 17); }
     stations.forEach((g, i) => { const st = (G.stations || [])[i]; g.visible = !!st; if (!st) return;
-      g.position.set(st.x, ht(st.x, st.y), st.y); g.userData.gem.position.y = 66 + Math.sin(t * 3 + i) * 5; g.userData.gem.rotation.y = t * 2; });
+      g.position.set(st.x, ht(st.x, st.y), st.y); g.userData.gem.position.y = 66 + Math.sin(t * 3 + i) * 5; g.userData.gem.rotation.y = t * 2;
+      const gold = !!st.master; if (g.userData.gold !== gold) { g.userData.gold = gold; g.userData.beam.material.color.set(gold ? '#fbbf24' : '#7dd3fc'); g.userData.gem.material.color.set(gold ? '#fbbf24' : '#38bdf8'); }
+      if (g.userData.model) g.userData.model.material = gold ? stations.goldMat : stationModel.mat; });
+    { const T = !G.masterDone && G.masterTarget; masterMark.visible = !!T;
+      if (T) { const k = 1 + .12 * Math.sin(t * 4); masterMark.position.set(T.x, ht(T.x, T.y), T.y); masterMark.userData.ring.scale.set(k, 1, k); masterMark.userData.chest.visible = T.kind === 'chest';
+        const cr = masterMark.userData.crown; cr.position.y = (T.kind === 'station' ? 120 : 70) + Math.sin(t * 2.5) * 6; cr.rotation.y = t * 2; } }
     const nl = {magnet: 0, bombe: 0, trank: 0};
     for (const l of (G.loot || [])) { const k = 'l_' + l.kind; if (nl[l.kind] < 20 && inView(l.x, l.y, 30)) put(I[k], nl[l.kind]++, l.x, 4 + Math.sin(t * 3 + l.x) * 3, l.y, 1, 1, 1, t * 1.5); }
     for (const k in nl) done(I['l_' + k], nl[k]);
