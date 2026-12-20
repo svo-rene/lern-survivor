@@ -228,6 +228,8 @@ body.playing #dashBtn{display:block} #dashBtn.cd{opacity:.35}
 .gr:nth-child(odd){background:#ffffff06}
 .gr .gi{font-size:17px;text-align:center}
 .gr .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr.mq{grid-template-columns:24px 1fr;background:#e4ff5a14;border:1px solid #e4ff5a40;margin-bottom:8px}
+.gr.mq .gn{white-space:normal}
 .gr .gb{height:6px;border-radius:99px;background:#2a3150;overflow:hidden}
 .gr .gb i{display:block;height:100%;background:var(--sky);border-radius:99px}
 .gr .gl{font:700 12px var(--f-mono);text-align:right;color:var(--mut)}
@@ -602,7 +604,7 @@ function newGame(){
   const p = {x:0,y:0,r:14,hp:120,maxHp:120,regen:.5,speed:170,magnet:95,dmg:1,rate:1,count:0,size:1,crit:.05,luck:0,armor:0,
     w:{}, books:{}, items:{}, master:{}, goldMul:1, xpMul:1, revive:0, lifesteal:0, thorns:0, castN:0, face:1, dx:1, dy:0, hurtT:0};
   G = {p, t:0, st:0, en:[], shots:[], slashes:[], meteors:[], pools:[], gold:0, chests:[], stations:[], loot:[], eliteT:35, opened:0, know:0, chestMode:false, stationMode:false, stUsed:0, stLast:0, goldMsgT:0, fx:[], gems:[], bolts:[], level:1, xp:0, need:xpNeed(1), pending:0, kills:0,
-       spawnAcc:0, world:0, wt:0, bossOn:false, nextWorldT:0, streak:0, best:0, diff:1, recent:[], asked:new Set(), review:[], hist:[], wrongs:[], lastLuck:0, rrOk:0, lastOk:false, lastReroll:false, rerollQ:false, nums:[], dmgBy:{}, hurtGlow:0, luT:0, lastHit:'', eshots:[], won:false, winT:0, banish:2, banned:new Set(), masterAt:70+Math.random()*170, masterDone:false, masterWin:false};
+       spawnAcc:0, world:0, wt:0, bossOn:false, nextWorldT:0, streak:0, best:0, diff:1, recent:[], asked:new Set(), review:[], hist:[], wrongs:[], lastLuck:0, rrOk:0, lastOk:false, lastReroll:false, rerollQ:false, nums:[], dmgBy:{}, hurtGlow:0, luT:0, lastHit:'', eshots:[], won:false, winT:0, banish:2, banned:new Set(), masterReadyT:null, masterTarget:null, masterOpen:false, masterMsgT:0, masterDone:false, masterWin:false};
   const C=choice.cls; G.cls=C; p.maxHp=p.hp=C.hp; p.speed*=C.spd; R3.setLook(C.robe, C.hat); R3.setHero(C.id);
   addWeapon(C.weapon); R3.setWorld(0); setupWorld(); SND.music(0);
   G.gold=prog.startGold||0; prog.startGold=0; saveProg();
@@ -982,7 +984,7 @@ function update(dt){
   // Level-up-Moment: kurz Zeitlupe und „LEVEL UP!“, dann erst die Frage
   if(G.quizCD>0) G.quizCD-=dt;
   if(G.luT>0){ G.luT-=dt; dt*=.3; }
-  const p=G.p, xw=G.xmas&&XM.wait(); G.t+=dt; if(!G.bossOn&&!(G.xmas&&XM.calm())) G.st+=dt;   // 🎄 xw: Endboss wartet aufs Paket, XM.calm: solange nicht schwerer   // G.st = Schwierigkeitszeit: steht während der Bosskämpfe still, sonst würden lange Bosskämpfe die nächste Welt schwerer machen
+  const p=G.p, xw=G.xmas&&XM.wait(); G.t+=dt; masterTick(dt); if(!G.bossOn&&!(G.xmas&&XM.calm())) G.st+=dt;   // 🎄 xw: Endboss wartet aufs Paket, XM.calm: solange nicht schwerer   // G.st = Schwierigkeitszeit: steht während der Bosskämpfe still, sonst würden lange Bosskämpfe die nächste Welt schwerer machen
   let mx=(kbDown('right')?1:0)-(kbDown('left')?1:0), my=(kbDown('down')?1:0)-(kbDown('up')?1:0);
   if(joy){ const dx=joy.x-joy.ox, dy=joy.y-joy.oy, l=Math.hypot(dx,dy); if(l>6){ mx=dx/Math.max(l,45); my=dy/Math.max(l,45); } }
   const l=Math.hypot(mx,my); if(l>1){mx/=l;my/=l;}
@@ -990,7 +992,7 @@ function update(dt){
   p.x+=mx*spd*dt; p.y+=my*spd*dt; if(mx) p.face=Math.sign(mx);
   p.dashCd=(p.dashCd||0)-dt; if(p.dashT>0){ p.dashT-=dt; p.x+=p.dx*720*dt; p.y+=p.dy*720*dt; }
   R3.collide(p, p.r); inArena(p);   // Bäume, Steine und Bergrand
-  { const cost=chestCost(); for(const c of G.chests) if(!c.free && G.gold<cost){   // Kiste ohne genug Gold: nicht durchlaufbar
+  { const cost=chestCost(); for(const c of G.chests) if(!c.free && !c.master && G.gold<cost){   // Kiste ohne genug Gold: nicht durchlaufbar
     const dx=p.x-c.x, dy=p.y-c.y, d=Math.hypot(dx,dy), m=30; if(d<m && d>.01){ p.x=c.x+dx/d*m; p.y=c.y+dy/d*m; } } }
   if(mx||my){ const ll=Math.hypot(mx,my); p.dx=mx/ll; p.dy=my/ll; }
   p.hp=Math.min(p.maxHp,p.hp+p.regen*dt); p.hurtT-=dt; p.inv=(p.inv||0)-dt;
@@ -1075,14 +1077,14 @@ function updChests(dt){
   for(const c of G.chests){ let k=0; while(k++<8 && R3.blocked(c.x,c.y,24)) c.x+=c.x>0?-40:40; inArena(c,40); }   // Kiste nie im Baum, nie im Berg
   const cost=chestCost(); if(G.gold>=cost) tip('chest');
   for(const c of G.chests){ if((c.x-p.x)**2+(c.y-p.y)**2 > 34*34) continue;
-    if(c.free || G.gold>=cost){ if(!c.free){ G.gold-=cost; G.opened++; } G.chests.splice(G.chests.indexOf(c),1); prog.chests=(prog.chests||0)+1; G.chestMode=true; SND.play('chest'); openQuiz(); return; }
+    if(c.free || c.master || G.gold>=cost){ if(!c.free && !c.master){ G.gold-=cost; G.opened++; } G.chests.splice(G.chests.indexOf(c),1); prog.chests=(prog.chests||0)+1; G.chestMode=true; G.masterOpen=!!c.master; SND.play('chest'); openQuiz(); return; }
     if(G.goldMsgT<=0){ toast(`📦 Kiste kostet ${cost} 🪙 – du hast ${G.gold}`); G.goldMsgT=2.5; } }
 }
 // Lernstation: anlaufen = Frage der höchsten Stufe dieser Welt; richtig = legendäre Belohnung + 🧠 Wissen, falsch = gewöhnlicher Trostpreis
 function updStations(){
   const p=G.p;
   for(const st of G.stations){ const d=Math.hypot(st.x-p.x, st.y-p.y); if(d<450) tip('station');
-    if(d<34){ G.stations.splice(G.stations.indexOf(st),1); G.stUsed++; G.stLast=G.t; G.stationMode=true; SND.play('station'); G.fx.push({x:st.x,y:st.y,r:90,life:.5,max:.5,col:'#38bdf8'}); openQuiz(); return; } }
+    if(d<34){ G.stations.splice(G.stations.indexOf(st),1); G.stUsed++; G.stLast=G.t; G.stationMode=true; G.masterOpen=!!st.master; SND.play('station'); G.fx.push({x:st.x,y:st.y,r:90,life:.5,max:.5,col:'#38bdf8'}); openQuiz(); return; } }
 }
 // Höchstens 2 Level-ups warten: Wer gerade viel einsammelt, bekommt keine Fragen-Lawine (die Leiste bleibt voll)
 function gainXp(v){ v*=(G.p.xpMul+lvlBonus('xp'))*(1-.8*late());   // spät viel weniger Erfahrung: Stärke kommt dann aus Kisten und Lernstationen
@@ -1111,7 +1113,7 @@ function draw(){
   R3.render(G,W,H);
   const cost=chestCost(); cx.font='bold 14px system-ui'; cx.textAlign='center';
   for(const c of G.chests){ const s=R3.toScreen(c.x,c.y,48); if(!s.vis||s.x<-40||s.x>W+40||s.y<-20||s.y>H+20) continue;
-    const ok=c.free||G.gold>=cost; cx.fillStyle='#000a'; cx.fillRect(s.x-34,s.y-16,68,20); cx.fillStyle=ok?'#fde047':'#cbd5e1'; cx.fillText(c.free?'🎁 GRATIS':`🪙 ${cost}`,s.x,s.y-1); }
+    const ok=c.free||c.master||G.gold>=cost; cx.fillStyle=c.master?'#2a1d02d9':'#000a'; cx.fillRect(s.x-34,s.y-16,68,20); cx.fillStyle=c.master?'#fbbf24':ok?'#fde047':'#cbd5e1'; cx.fillText(c.master?'👑 GRATIS':c.free?'🎁 GRATIS':`🪙 ${cost}`,s.x,s.y-1); }
   for(const e of G.en) if(e.type==='lock'||e.type==='over'||e.elite){ const s=R3.toScreen(e.x,e.y,e.r*2+12), w=36;
     cx.fillStyle='#0008'; cx.fillRect(s.x-w/2,s.y,w,5); cx.fillStyle='#ef4444'; cx.fillRect(s.x-w/2,s.y,w*e.hp/e.max,5); }
   // Warnlinie: hier stürmt der Gegner gleich hin
@@ -1123,7 +1125,7 @@ function draw(){
   bosses.forEach((e,i)=>{ const mob=W<700, bw=mob?W-120:Math.min(420,W-420), x=mob?16:Math.max(250,(W-bw)/2), y=mob?H-46-i*24:hudBottom()+10+i*24;
     cx.fillStyle='#000b'; cx.fillRect(x-2,y-2,bw+4,18); cx.fillStyle=FOES[e.type].col; cx.fillRect(x,y,bw*Math.max(0,e.hp/e.max),14);
     cx.fillStyle='#fff'; cx.font='800 12px system-ui'; cx.textAlign='center'; cx.fillText(`${BI[e.type]||'⚠️'} ${FOES[e.type].name}${e.hp<e.max*.5?' – wütend!':''}`,W/2,y+11); });
-  drawGuide(); drawNums(); drawGlow(); miniMap(cost); if(G.xmas) XM.draw(cx);
+  drawGuide(); drawMasterGuide(); drawNums(); drawGlow(); miniMap(cost); if(G.xmas) XM.draw(cx);
   if(joy){ cx.strokeStyle='#fff5'; cx.lineWidth=2; cx.beginPath(); cx.arc(joy.ox,joy.oy,45,0,7); cx.stroke(); cx.fillStyle='#fff5'; cx.beginPath();
     const dx=joy.x-joy.ox, dy=joy.y-joy.oy, l=Math.min(45,Math.hypot(dx,dy)), a=Math.atan2(dy,dx); cx.arc(joy.ox+Math.cos(a)*l,joy.oy+Math.sin(a)*l,18,0,7); cx.fill(); }
   if(toastT>0){ cx.globalAlpha=Math.min(1,toastT); cx.fillStyle='#fde047'; cx.textAlign='center'; let fs=22; cx.font=`bold ${fs}px system-ui`;
@@ -1151,6 +1153,18 @@ function drawGuide(){
   const fk=Math.max(11,Math.round(fs*.62)), bw=cx.measureText(big).width; cx.font=`600 ${fk}px system-ui`; const w=Math.max(bw,cx.measureText(small).width)+40, h=fs+fk+26;
   cx.fillStyle='#082f49e6'; cx.strokeStyle=`rgba(56,189,248,${.65+.35*Math.sin(now/220)})`; cx.lineWidth=3; cx.beginPath(); cx.roundRect((W-w)/2,y,w,h,14); cx.fill(); cx.stroke();
   cx.fillStyle='#e0f2fe'; cx.fillText(small,W/2,y+h-10); cx.font=`900 ${fs}px system-ui`; cx.fillStyle='#fff'; cx.fillText(big,W/2,y+fs+7);
+}
+// 👑 Meisterfrage erschienen: goldenes Banner für ein paar Sekunden. Bewusst ohne Pfeil und ohne Punkt auf der Minikarte –
+// die goldene Kiste bzw. Lernstation findet man selbst.
+function drawMasterGuide(){
+  const T=G.masterTarget; if(!T || G.masterDone || !(G.masterMsgT>0)) return;
+  const now=performance.now(), big='👑 Eine Meisterfrage ist erschienen!', small=T.kind==='chest'?'Irgendwo leuchtet jetzt eine Kiste golden – finde sie! Sie ist gratis.':'Irgendwo leuchtet jetzt eine Lernstation golden – finde sie!';
+  const y=H*.2; let fs=W<700?18:26; cx.save(); cx.globalAlpha=Math.min(1,G.masterMsgT); cx.textAlign='center'; cx.font=`900 ${fs}px system-ui`;
+  while(fs>13 && cx.measureText(big).width>W-60){ fs--; cx.font=`900 ${fs}px system-ui`; }
+  let fk=Math.max(11,Math.round(fs*.6)); cx.font=`600 ${fk}px system-ui`; while(fk>10 && cx.measureText(small).width>W-56){ fk--; cx.font=`600 ${fk}px system-ui`; }
+  cx.font=`900 ${fs}px system-ui`; const bw=cx.measureText(big).width; cx.font=`600 ${fk}px system-ui`; const w=Math.min(W-16,Math.max(bw,cx.measureText(small).width)+40), h=fs+fk+26;
+  cx.fillStyle='#2a1d02eb'; cx.strokeStyle=`rgba(251,191,36,${.7+.3*Math.sin(now/200)})`; cx.lineWidth=3; cx.beginPath(); cx.roundRect((W-w)/2,y,w,h,14); cx.fill(); cx.stroke();
+  cx.fillStyle='#fde68a'; cx.fillText(small,W/2,y+h-10); cx.font=`900 ${fs}px system-ui`; cx.fillStyle='#fbbf24'; cx.fillText(big,W/2,y+fs+7); cx.restore();
 }
 // Schadenszahlen: steigen auf und verblassen; Krit groß und gelb
 function drawNums(){
@@ -1281,10 +1295,32 @@ const qMedia = f => (f.plot||f.svg||f.img) ? mediaHtml({plot:f.plot, svg:f.svg, 
 const ansHtml = t => typeof t==='object' ? mediaHtml(t) : fmt(t);
 FT.init({fmt, ansHtml});
 let Q=null;
-// 👑 Meisterfrage – zurzeit AUS (MASTER_ON=false), weil sie die Balance stark verschiebt. Fragen mit m: true bleiben markiert.
-const MASTER_ON = false;
-// 👑 Meisterfrage: einmal je Runde, irgendwann zwischen Minute 1 und 4, an der nächsten Kiste oder Lernstation.
-// Es kommt die schwerste Frage des Lernbereichs (m: true, sonst Stufe 3 mit dem meisten Text). Richtig = ein Teil sofort auf MAX.
+// 👑 Meisterfrage: einmal je Runde. Sie wird erst freigeschaltet, wenn deine Ausrüstung im Schnitt weit genug ausgebaut ist
+// (mindestens MASTER_MIN_PARTS Teile, Ø Ausbau ≥ MASTER_AVG), und kommt danach nach einer zufälligen Wartezeit (MASTER_DELAY)
+// an der nächsten Kiste oder Lernstation. Es kommt die schwerste Frage des Lernbereichs (m: true, sonst Stufe 3 mit dem meisten Text).
+// Richtig = ein Teil deiner Wahl sofort auf MAX.
+const MASTER_ON = true;
+const MASTER_MIN_PARTS = 3;      // Waffen + Bücher + Gegenstände zusammen
+const MASTER_AVG = .5;           // Ø Ausbau: Mittelwert aus Stufe/Höchststufe aller Teile (Waffe 6/12 = 50 %)
+const MASTER_DELAY = [20, 90];   // Sekunden Spielzeit nach dem Freischalten, zufällig je Runde
+// Ausbau der Ausrüstung: n Teile, avg = Mittelwert von Stufe/Höchststufe
+function masterProg(){
+  const p=G.p, r=[...Object.values(p.w).map(w=>w.lvl/MAX_WEP_LVL), ...Object.values(p.books).map(l=>l/MAX_BOOK_LVL), ...Object.values(p.items).map(l=>l/MAX_ITEM_LVL)];
+  return {n:r.length, avg:r.length?r.reduce((a,b)=>a+b,0)/r.length:0};
+}
+// je Bild: Schwelle erreicht → Zeitpunkt würfeln (nur einmal). Ist es so weit, wird eine zufällige Kiste oder Lernstation golden:
+// Nur dort kommt die Meisterfrage (eine goldene Kiste ist gratis). Verschwindet das Ziel (neue Welt), wird ein neues gewählt.
+function masterTick(dt){
+  if(!MASTER_ON || G.masterDone) return;
+  if(G.masterMsgT>0) G.masterMsgT-=dt;
+  if(G.masterReadyT===null){ const m=masterProg(); if(m.n>=MASTER_MIN_PARTS && m.avg>=MASTER_AVG) G.masterReadyT=G.t+MASTER_DELAY[0]+Math.random()*(MASTER_DELAY[1]-MASTER_DELAY[0]); return; }
+  if(G.t<G.masterReadyT) return;
+  const T=G.masterTarget; if(T && (G.chests.includes(T) || G.stations.includes(T))) return;
+  const all=[...G.stations, ...G.chests]; if(!all.length) return;
+  const o=all[Math.floor(Math.random()*all.length)];
+  o.master=true; o.kind=G.chests.includes(o)?'chest':'station';   // goldene Kiste kostet nichts, bleibt auf der Minikarte aber unauffällig
+  G.masterTarget=o; G.masterMsgT=6; SND.play('super');
+}
 function masterQuestion(){
   const F=choice.area.fragen, L=focusActive()&&choice.fmode==='nur'?F.filter(inFocus):F;
   let pool=L.filter(f=>f.m&&!G.asked.has(f)); if(!pool.length) pool=L.filter(f=>f.m);
@@ -1294,9 +1330,10 @@ function masterQuestion(){
 }
 function openQuiz(){
   mode='quiz'; joy=null;
-  const master = MASTER_ON && !G.masterDone && !G.rerollQ && G.t>=G.masterAt && (G.chestMode||G.stationMode) ? masterQuestion() : null;
+  const master = MASTER_ON && !G.masterDone && !G.rerollQ && G.masterOpen ? masterQuestion() : null;
+  G.masterOpen=false;
   const {f,again} = master ? {f:master, again:false} : pickQuestion();
-  if(master) G.masterDone=true;
+  if(master){ G.masterDone=true; G.masterTarget=null; G.masterMsgT=0; }
   // Erst lesen: Antworten erscheinen nach einer Lesezeit (je nach Textlänge, Code länger) – erst dann läuft der Bonus-Balken
   const code=f.q.includes('\n'), readMs=Math.min(8000, Math.max(1500, f.q.length*28 + (code?2500:0)));
   // Lange Aufgaben (viel Text in Frage + Antworten, Code, Bild, Stufe 3) bekommen mehr Zeit für den Glücksbonus: bis +12 s;
@@ -1393,7 +1430,9 @@ function gearHtml(){
     const u=UPS.find(x=>x.id===E.book), bl=p.books[E.book]||0, ok=c=>c?'y':'n';
     return `<span class="evo">⭐ Superwaffe ${E.icon}: <span class="${ok(w.lvl>=EVO_WEP)}">Waffe ${Math.min(w.lvl,EVO_WEP)}/${EVO_WEP}</span> · <span class="${ok(bl>=EVO_BOOK)}">${u.icon} ${Math.min(bl,EVO_BOOK)}/${EVO_BOOK}</span> · <span class="${ok(G.streak>=EVO_STREAK)}">🔥 ${Math.min(G.streak,EVO_STREAK)}/${EVO_STREAK}</span></span>`; };
   const W_=Object.entries(p.w), B=Object.entries(p.books), It=Object.entries(p.items), M=Object.entries(p.master);
-  return `<div class="gear">`+
+  const mp=masterProg(), mTxt=!MASTER_ON?'':G.masterDone?'erledigt in dieser Runde':G.masterTarget?`erschienen – finde die goldene ${G.masterTarget.kind==='chest'?'📦 Kiste':'🏛️ Lernstation'}`:G.masterReadyT!==null?'freigeschaltet – erscheint bald an einer Kiste oder Lernstation'
+    :`Ø Ausbau <b>${Math.round(mp.avg*100)} %</b> von ${Math.round(MASTER_AVG*100)} %`+(mp.n<MASTER_MIN_PARTS?` · Teile ${mp.n}/${MASTER_MIN_PARTS}`:'');
+  return `<div class="gear">`+(mTxt?`<div class="gr mq"><span class="gi">👑</span><span class="gn">Meisterfrage: ${mTxt}</span></div>`:'')+
     `<div class="gear-g"><h4>⚔️ Waffen <b>${W_.length}/${SLOTS}</b></h4>`+W_.map(([id,w])=>{ const I=wInfo(id,w); return row(I.icon, I.name, w.lvl, MAX_WEP_LVL, evoTxt(id)); }).join('')+free(SLOTS-W_.length,'Waffenplätze')+`</div>`+
     `<div class="gear-g"><h4>📚 Bücher <b>${B.length}/${SLOTS}</b></h4>`+B.map(([id,l])=>{ const u=UPS.find(x=>x.id===id); return row(u.icon, u.name, l, MAX_BOOK_LVL); }).join('')+free(SLOTS-B.length,'Buchplätze')+`</div>`+
     `<div class="gear-g"><h4>🎒 Gegenstände <b>${It.length}/${SLOTS}</b></h4>`+It.map(([id,l])=>{ const u=ITEMS.find(x=>x.id===id); return row(u.icon, u.name, l, MAX_ITEM_LVL); }).join('')+free(SLOTS-It.length,'Plätze (aus 📦 Kisten)')+`</div>`+
