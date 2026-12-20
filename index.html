@@ -1431,7 +1431,7 @@ function gameOver(win){
 let RT=null;
 function retryInit(){
   RT = G.wrongs.length ? {list:[...G.wrongs].sort(()=>Math.random()-.5), i:0, ok:0} : null;
-  $('overRetry').innerHTML = RT ? `<button class="btn" id="retryGo" class="btn info">🔁 Fehler jetzt nochmal beantworten – jede richtige: +5 🪙 Startgold</button>` : '';
+  $('overRetry').innerHTML = RT ? `<button class="btn info" id="retryGo">🔁 Fehler jetzt nochmal beantworten – jede richtige: +5 🪙 Startgold</button>` : '';
   $('overWrong').style.display='';
   if(RT) $('retryGo').onclick=()=>{ $('overWrong').style.display='none'; retryShow(); };
 }
