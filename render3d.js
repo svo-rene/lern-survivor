@@ -584,7 +584,8 @@ const R3 = (() => {
       if (!slashGeo[key]) slashGeo[key] = new THREE.RingGeometry(.35, 1, 24, 1, -s.half, s.half * 2).rotateX(-Math.PI / 2);
       m.geometry = slashGeo[key]; m.position.set(s.x, 14 + ht(s.x, s.y), s.y); m.rotation.y = -s.a;
       const k = 1 - s.life / s.max; m.scale.setScalar(s.R * (.75 + .25 * k));
-      m.material.opacity = .7 * (s.life / s.max) * Math.min(1, (170 / s.R) ** 1.5);   // riesige Hiebe nur noch angedeutet m.material.color.set(s.crit ? '#fde047' : '#f1f5f9');
+      m.material.opacity = .7 * (s.life / s.max) * Math.min(1, (170 / s.R) ** 1.5);   // riesige Hiebe nur noch angedeutet
+      m.material.color.set(s.crit ? '#fde047' : '#f1f5f9');
     });
     const sw = p.w.schild;
     if (sw && sw.layers > 0) { shield.visible = true; shield.position.set(p.x, ph, p.y); shield.scale.set(34, 52, 34); shield.material.opacity = .08 + .08 * sw.layers; }
