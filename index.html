@@ -1175,14 +1175,16 @@ function dMix(kind){ const fach=choice.fach||{}, T=(fach.dmix||DMIX)[kind], x=qP
   if(fach.adaptiv && G.hist.length>=3){ const r=G.hist.slice(-6), acc=r.filter(Boolean).length/r.length; if(acc<.5){ const w=Math.min(1,(.5-acc)/.4); m=m.map((v,d)=>v*(1-w)+(d===0?w:0)); } }
   return m; }
 function rollD(kind){ const m=dMix(kind||'frage'); let r=Math.random(); for(let d=0;d<3;d++){ if((r-=m[d])<0) return d+1; } return 1; }
+// Lange Formen (Reihenfolge, Zuordnen) nur an Lernstationen und Kisten – nicht beim Neu-Würfeln, das soll schnell gehen
+const LONG_Q = {reihe:1, paare:1};
 function pickQuestion(){
-  const F=choice.area.fragen, A=areaProg(choice.area.id), cap=Math.min(3,G.world+1);
+  const short=f=>!(G.rerollQ && LONG_Q[f.typ]), F0=choice.area.fragen.filter(short), F=F0.length?F0:choice.area.fragen, A=areaProg(choice.area.id), cap=Math.min(3,G.world+1);
   const take=f=>{ G.asked.add(f); G.lastQ=[f,...(G.lastQ||[])].slice(0,8); return f; };
   if(G.stationMode){ const L=focusActive()&&choice.fmode==='nur'?F.filter(inFocus):F;   // Lernstation: etwas schwerer als normale Fragen, steigt mit der Zeit
     const d0=rollD('station'); for(const d of [d0, d0-1, d0-2, d0+1, d0+2]){ if(d<1||d>3) continue; const pool=L.filter(f=>f.d===d&&!G.asked.has(f)); if(pool.length) return {f:take(pool[Math.floor(Math.random()*pool.length)]), again:false}; } }
-  const due=G.review.findIndex(r=>r.due<=G.level);
+  const due=G.review.findIndex(r=>r.due<=G.level && short(r.f));
   if(due>=0){ const r=G.review.splice(due,1)[0]; return {f:r.f, again:true}; }
-  if(G.due && G.due.length){ const f=G.due.shift(); G.asked.add(f); return {f, again:true}; }
+  if(G.due && G.due.length && short(G.due[0])){ const f=G.due.shift(); G.asked.add(f); return {f, again:true}; }
   // Schwerpunkt: nur Fragen der gewählten Themen, oder überwiegend (4 von 5)
   let L=F;
   if(focusActive()){ const inn=F.filter(inFocus), out=F.filter(f=>!inFocus(f)); L = choice.fmode==='nur' || !out.length ? inn : (Math.random()<.8 && inn.length ? inn : out); }
